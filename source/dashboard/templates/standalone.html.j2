@@ -1,0 +1,146 @@
+{% macro render_grid_block(block) %}
+  {% if block.kind == "plotly_figure" %}
+  <section class="card"><div class="section-heading">{{ block.title }}</div>{% if block.description %}<p class="tab-desc" style="margin:0 6px 12px">{{ block.description }}</p>{% endif %}<div id="{{ block.id }}" class="plot-container"></div></section>
+  {% elif block.kind == "data_table" %}
+  <section class="card"><div class="section-heading">{{ block.title }}</div>{% if block.description %}<p class="tab-desc" style="margin:0 6px 12px">{{ block.description }}</p>{% endif %}<div class="table-wrap"><table id="{{ block.id }}" data-sortable><thead><tr>{% for column in block.columns %}<th><button type="button">{{ column.label }}</button></th>{% endfor %}</tr></thead><tbody>{% for row in block.rows %}<tr>{% for column in block.columns %}<td data-sort-value="{{ row.get(column.key) | sort_value }}">{{ row.get(column.key) | display_value(column.value_format) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
+  {% elif block.kind == "text" %}
+  <section class="card text-block"><div class="section-heading">{{ block.title }}</div>{% for paragraph in block.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}</section>
+  {% endif %}
+{% endmacro %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ dashboard.title }} - Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f7f8fa; color: #1f2a37; font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; height: 100vh; overflow: hidden; }
+    .app-shell { display: flex; height: 100vh; width: 100vw; }
+    .sidebar { background: #f2f5f9; border-right: 1px solid #e3e7ee; display: flex; flex-direction: column; flex-shrink: 0; position: relative; transition: width .2s ease; width: 280px; z-index: 10; }
+    .sidebar-inner { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 20px 16px; }
+    .sidebar.collapsed { width: 24px; }
+    .sidebar.collapsed .sidebar-inner, .sidebar.collapsed .sidebar-footer { display: none; }
+    .sidebar-brand { color: #1f2a37; font-family: "Courier New", monospace; font-size: 18px; font-weight: 700; letter-spacing: .3px; margin-bottom: 20px; }
+    .sidebar-seg-label { color: #5b6b7b; font-size: 10px; font-weight: 600; letter-spacing: .8px; margin-bottom: 4px; text-transform: uppercase; }
+    .sidebar-seg-name { color: #1f2a37; font-size: 13px; font-weight: 600; margin-bottom: 16px; word-break: break-word; }
+    .sidebar-hr { border: 0; border-top: 1px solid #e3e7ee; margin: 0 0 16px; }
+    .nav-stack { display: flex; flex-direction: column; gap: 8px; }
+    .nav-btn { background: transparent; border: 1px solid transparent; border-radius: 10px; color: #5b6b7b; cursor: pointer; font: 500 14px "Segoe UI", Arial, sans-serif; line-height: 1.4; padding: 10px 12px; text-align: left; transition: background .12s, color .12s, box-shadow .12s; width: 100%; }
+    .nav-btn:hover { background: rgb(255 255 255 / 60%); color: #1f2a37; }
+    .nav-btn.active { background: #fff; border-color: #e3e7ee; box-shadow: 0 2px 8px rgb(15 23 42 / 6%); color: #1f2a37; font-weight: 600; }
+    .sidebar-footer { border-top: 1px solid #e3e7ee; color: #5b6b7b; font-size: 10px; line-height: 1.45; padding: 12px 16px; }
+    .sidebar-toggle-btn { align-items: center; background: #fff; border: 1px solid #e3e7ee; border-radius: 50%; box-shadow: 0 4px 12px rgb(15 23 42 / 12%); color: #5b6b7b; cursor: pointer; display: flex; font-size: 10px; height: 20px; justify-content: center; padding: 0; position: absolute; right: -10px; top: 50%; width: 20px; z-index: 11; }
+    .main-content { background: #f7f8fa; flex: 1; min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 24px 28px; }
+    .tab-content { display: none; } .tab-content.active { display: block; }
+    .page-header { color: #1f2a37; font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+    .tab-desc { color: #5b6b7b; font-size: 13px; line-height: 1.5; margin: 0 0 18px; max-width: 1000px; }
+    .card, .details-section, .selector-card { background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; box-shadow: 0 8px 24px rgb(15 23 42 / 6%); margin-bottom: 16px; overflow: hidden; }
+    .card { padding: 14px; } .section-heading { font-size: 15px; font-weight: 700; margin: 4px 6px 10px; }
+    .metrics { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin-bottom: 16px; }
+    .metric { background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; box-shadow: 0 8px 24px rgb(15 23 42 / 6%); padding: 18px; }
+    .metric-label { color: #5b6b7b; font-size: 12px; font-weight: 600; text-transform: uppercase; } .metric-value { color: #1f2a37; font-size: 25px; font-variant-numeric: tabular-nums; font-weight: 700; margin-top: 8px; } .metric-detail { color: #5b6b7b; font-size: 12px; margin-top: 6px; }
+    .details-section-title { border-bottom: 1px solid #e3e7ee; font-size: 14px; font-weight: 700; padding: 13px 16px; } .details-row { border-bottom: 1px solid #edf0f4; display: flex; font-size: 13px; justify-content: space-between; padding: 11px 16px; } .details-row:last-child { border-bottom: 0; } .details-label { color: #5b6b7b; } .details-value { font-weight: 600; }
+    .selector-card { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; } .selector-label { color: #5b6b7b; font-size: 12px; font-weight: 600; } .selector-dropdown { background: #fff; border: 1px solid #cfd8e3; border-radius: 7px; padding: 7px 9px; }
+    .dashboard-grid { align-items: stretch; display: grid; gap: 12px; margin-bottom: 16px; } .dashboard-grid.equal-height { grid-auto-rows: minmax(0, 1fr); } .dashboard-grid.equal-height > .grid-cell { align-self: stretch; display: flex; min-height: 0; min-width: 0; } .dashboard-grid.equal-height > .grid-cell > .card { align-self: stretch; display: flex; flex: 1 1 auto; flex-direction: column; margin-bottom: 0; min-height: 0; width: 100%; } .dashboard-grid.equal-height > .grid-cell .plot-container { flex: 1 1 auto; min-height: 440px; }
+    .plot-container { min-height: 440px; width: 100%; }
+    .tracker-body-row { align-items: stretch; display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr) clamp(360px, 28vw, 500px); } .tracker-charts-col { display: flex; flex-direction: column; min-height: 0; min-width: 0; } .tracker-charts-col > .card { display: flex; flex: 1 1 auto; flex-direction: column; margin-bottom: 0; min-height: 0; } .tracker-charts-col > .card .plot-container { flex: 1 1 auto; }
+    .it-uwy-nav, .pt-uwy-nav { background: #fff; border: 1px solid #e3e7ee; border-radius: 14px; box-shadow: 0 8px 24px rgb(15 23 42 / 6%); max-height: 680px; overflow-y: auto; width: 100%; }
+    .it-uwy-nav-header, .it-nav-row { display: grid; gap: 6px; grid-template-columns: 32px 110px 68px 1fr; }
+    .it-uwy-nav-header { background: #f8fafc; border-bottom: 2px solid #e3e7ee; border-radius: 14px 14px 0 0; color: #7b8fa0; font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 6px 12px 6px 11px; position: sticky; text-transform: uppercase; top: 0; z-index: 1; }
+    .it-nav-row { align-items: center; background: #fff; border: 0; border-bottom: 1px solid #f0f2f6; border-left: 3px solid transparent; cursor: pointer; min-height: 78px; padding: 5px 12px 5px 11px; text-align: left; transition: background .1s; width: 100%; }
+    .it-nav-row:hover { background: #f4f7fb; } .it-nav-row.selected { background: #f0f7f3; border-left-color: #006b3c; } .it-nav-uwy-label { color: #1f2a37; font-size: 11px; font-weight: 700; }
+    .it-nav-lr { color: #1f2a37; font-size: 12px; font-variant-numeric: tabular-nums; position: relative; } .it-nav-lr::before { background: #dcebe3; border-radius: 3px; content: ""; height: 7px; left: 0; position: absolute; top: -11px; width: 100%; } .it-nav-lr::after { background: #006b3c; border-radius: 3px; content: ""; height: 7px; left: 0; position: absolute; top: -11px; width: var(--loss-ratio-width); }
+    .it-nav-incurred { align-items: center; color: #1f2a37; display: flex; flex-direction: column; font-size: 10px; font-variant-numeric: tabular-nums; gap: 3px; justify-content: center; text-align: center; } .it-nav-incurred::before { background: rgb(0 107 60 / 18%); border: 2px solid #006b3c; border-radius: 50%; content: ""; display: block; height: 20px; width: 20px; }
+    .it-nav-sparkline { height: 68px; overflow: visible; width: 100%; } .it-nav-sparkline polyline { fill: none; stroke: #27ae60; stroke-width: 1.8; }
+    .pt-uwy-nav-header, .pt-nav-row { display: grid; gap: 6px; grid-template-columns: 32px 68px 1fr 1fr; } .pt-uwy-nav-header { background: #f8fafc; border-bottom: 2px solid #e3e7ee; border-radius: 14px 14px 0 0; color: #7b8fa0; font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 6px 12px 6px 11px; position: sticky; text-transform: uppercase; top: 0; z-index: 1; } .pt-nav-row { align-items: center; background: #fff; border: 0; border-bottom: 1px solid #f0f2f6; border-left: 3px solid transparent; cursor: pointer; min-height: 78px; padding: 5px 12px 5px 11px; text-align: left; transition: background .1s; width: 100%; } .pt-nav-row:hover { background: #f4f7fb; } .pt-nav-row.selected { background: #f0f7f3; border-left-color: #006b3c; } .pt-nav-primary { align-items: center; color: #1f2a37; display: flex; flex-direction: column; font-size: 10px; font-variant-numeric: tabular-nums; gap: 3px; justify-content: center; text-align: center; } .pt-nav-primary::before { background: rgb(0 107 60 / 18%); border: 2px solid #006b3c; border-radius: 50%; content: ""; display: block; height: 20px; width: 20px; } .pt-nav-sparkline { height: 68px; overflow: visible; width: 100%; } .pt-nav-sparkline polyline { fill: none; stroke: #27ae60; stroke-width: 1.8; } .pt-nav-sparkline.secondary polyline { stroke: #4f7cac; }
+    .table-wrap { overflow-x: auto; } table { border-collapse: collapse; font-size: 13px; width: 100%; } th { background: #edf2f7; text-align: left; white-space: nowrap; } th button { background: none; border: 0; color: inherit; cursor: pointer; font: inherit; font-weight: 700; padding: 10px; text-align: left; } th, td { border-bottom: 1px solid #e3e7ee; padding: 10px; } td:not(:first-child) { font-variant-numeric: tabular-nums; text-align: right; }
+    .text-block p { color: #5b6b7b; font-size: 13px; line-height: 1.55; margin: 8px 6px; }
+    @media (max-width: 1180px) { .tracker-body-row { grid-template-columns: minmax(0, 1fr); } .it-uwy-nav, .pt-uwy-nav { max-height: 420px; } }
+    @media (max-width: 980px) { .dashboard-grid { grid-template-columns: minmax(0, 1fr) !important; } }
+    @media (max-width: 760px) { body { height: auto; overflow: auto; } .app-shell { height: auto; min-height: 100vh; } .sidebar { display: none; } .main-content { padding: 18px; } .plot-container { min-height: 340px; } }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar-container">
+      <div class="sidebar-inner">
+        <div class="sidebar-brand">{{ dashboard.brand }}</div>
+        <div class="sidebar-seg-label">Segment</div>
+        <div class="sidebar-seg-name">{{ dashboard.segment }}</div>
+        <hr class="sidebar-hr">
+        <nav class="nav-stack">
+          {% for tab in dashboard.tabs %}
+          <button class="nav-btn{% if loop.first %} active{% endif %}" type="button" data-tab="{{ tab.id }}">{{ tab.label }}</button>
+          {% endfor %}
+        </nav>
+      </div>
+      {% if dashboard.footer %}<div class="sidebar-footer">{{ dashboard.footer }}</div>{% endif %}
+      <button class="sidebar-toggle-btn" id="sidebar-toggle-btn" type="button" aria-label="Toggle sidebar">&lt;</button>
+    </aside>
+    <main class="main-content">
+      {% for tab in dashboard.tabs %}
+      <section class="tab-content{% if loop.first %} active{% endif %}" id="tab-{{ tab.id }}">
+        <div class="page-header">{{ tab.title }}</div>
+        <p class="tab-desc">{{ tab.description }}</p>
+        {% for block in tab.blocks %}
+          {% if block.kind == "metric_grid" %}
+          <section class="metrics" aria-label="Key metrics">
+            {% for metric in block.metrics %}<article class="metric"><div class="metric-label">{{ metric.label }}</div><div class="metric-value">{{ metric.value | display_value(metric.value_format) }}</div>{% if metric.detail %}<div class="metric-detail">{{ metric.detail }}</div>{% endif %}</article>{% endfor %}
+          </section>
+          {% elif block.kind == "key_value_list" %}
+          <section class="details-section"><div class="details-section-title">{{ block.title }}</div>{% for label, value in block.values %}<div class="details-row"><span class="details-label">{{ label }}</span><span class="details-value">{{ value }}</span></div>{% endfor %}</section>
+          {% elif block.kind == "control_bar" %}
+          <section class="selector-card">{% for control in block.controls %}<label><span class="selector-label">{{ control.label }}:</span><select class="selector-dropdown">{% for option in control.options %}<option{% if option == control.selected %} selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>{% endfor %}</section>
+          {% elif block.kind == "grid" %}
+          <section class="dashboard-grid{% if block.equal_height %} equal-height{% endif %}" style="grid-template-columns: {% for percentage in block.column_percentages %}minmax(0, {{ percentage }}fr){% if not loop.last %} {% endif %}{% endfor %};">{% for child in block.blocks %}<div class="grid-cell">{{ render_grid_block(child) }}</div>{% endfor %}</section>
+          {% elif block.kind == "plotly_figure" %}
+          <section class="card"><div class="section-heading">{{ block.title }}</div>{% if block.description %}<p class="tab-desc" style="margin:0 6px 12px">{{ block.description }}</p>{% endif %}<div id="{{ block.id }}" class="plot-container"></div></section>
+          {% elif block.kind == "tracker_panel" %}
+          <section data-tracker-panel="{{ block.id }}"><div class="selector-card">{% for control in block.controls %}<label><span class="selector-label">{{ control.label }}:</span><select class="selector-dropdown" data-tracker-control="{{ control.key }}">{% for option in control.options %}<option{% if option == control.selected %} selected{% endif %}>{{ option }}</option>{% endfor %}</select></label>{% endfor %}</div><div class="tracker-body-row"><div class="tracker-charts-col"><div class="card"><div class="section-heading">{{ block.title }}</div>{% if block.description %}<p class="tab-desc" style="margin:0 6px 12px">{{ block.description }}</p>{% endif %}<div id="{{ block.id }}" class="plot-container"></div></div></div>{% if block.show_ratio %}<aside class="it-uwy-nav" data-tracker="{{ block.id }}"><div class="it-uwy-nav-header"><span>UWY</span><span>Loss Ratio</span><span style="text-align:center">{{ block.primary_label }}</span><span>{{ block.first_sparkline_label }}</span></div>{% for row in block.rows %}<button class="it-nav-row{% if row.selected %} selected{% endif %}" type="button" data-uwy="{{ row.uwy }}"><span class="it-nav-uwy-label">{{ row.uwy }}</span><span class="it-nav-lr" style="--loss-ratio-width: {{ [row.ratio or 0, 1.5] | min / 1.5 * 100 }}%">{{ row.ratio | display_value("percent") }}</span><span class="it-nav-incurred">{{ row.primary_value | display_value("amount") }}</span><svg class="it-nav-sparkline" viewBox="0 0 150 62" preserveAspectRatio="none"><polyline points="{{ row.development | sparkline_points }}"></polyline></svg></button>{% endfor %}</aside>{% else %}<aside class="pt-uwy-nav" data-tracker="{{ block.id }}"><div class="pt-uwy-nav-header"><span>UWY</span><span style="text-align:center">{{ block.primary_label }}</span><span>{{ block.first_sparkline_label }}</span><span>{{ block.second_sparkline_label }}</span></div>{% for row in block.rows %}<button class="pt-nav-row{% if row.selected %} selected{% endif %}" type="button" data-uwy="{{ row.uwy }}"><span class="it-nav-uwy-label">{{ row.uwy }}</span><span class="pt-nav-primary">{{ row.primary_value | display_value("amount") }}</span><svg class="pt-nav-sparkline" viewBox="0 0 150 62" preserveAspectRatio="none"><polyline points="{{ row.development | sparkline_points }}"></polyline></svg><svg class="pt-nav-sparkline secondary" viewBox="0 0 150 62" preserveAspectRatio="none"><polyline points="{{ row.secondary_development | sparkline_points }}"></polyline></svg></button>{% endfor %}</aside>{% endif %}</div></section>
+          {% elif block.kind == "data_table" %}
+          <section class="card"><div class="section-heading">{{ block.title }}</div>{% if block.description %}<p class="tab-desc" style="margin:0 6px 12px">{{ block.description }}</p>{% endif %}<div class="table-wrap"><table id="{{ block.id }}" data-sortable><thead><tr>{% for column in block.columns %}<th><button type="button">{{ column.label }}</button></th>{% endfor %}</tr></thead><tbody>{% for row in block.rows %}<tr>{% for column in block.columns %}<td data-sort-value="{{ row.get(column.key) | sort_value }}">{{ row.get(column.key) | display_value(column.value_format) }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></section>
+          {% elif block.kind == "text" %}
+          <section class="card text-block"><div class="section-heading">{{ block.title }}</div>{% for paragraph in block.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}</section>
+          {% endif %}
+        {% endfor %}
+      </section>
+      {% endfor %}
+    </main>
+  </div>
+  <script>{{ plotly_js | safe }}</script>
+  <script>
+    {% for figure_id, figure in figures.items() %}Plotly.newPlot({{ figure_id | tojson }}, {{ figure | tojson }}, {}, {responsive: true});
+    {% endfor %}
+    var TRACKER_PANELS = {{ tracker_payloads | tojson }};
+    function trackerControl(panel, key) { return panel.querySelector('[data-tracker-control="' + key + '"]'); }
+    function trackerFigureStateKey(panel, payload) { return payload.figure_state_controls.map(function(key) { return key + '=' + trackerControl(panel, key).value; }).join('|'); }
+    function renderTracker(panelId) {
+      var panel = document.querySelector('[data-tracker-panel="' + panelId + '"]');
+      var payload = TRACKER_PANELS[panelId];
+      if (!panel || !payload) return;
+      var state = payload.states[trackerFigureStateKey(panel, payload)] || payload.states[payload.default_figure_state];
+      var plot = document.getElementById(panelId);
+      Plotly.react(plot, state.figure.data, state.figure.layout, {responsive: true});
+      var uwyControl = trackerControl(panel, 'uwy');
+      var selectedUwy = uwyControl ? uwyControl.value : null;
+      panel.querySelectorAll('.it-nav-row, .pt-nav-row').forEach(function(row) { row.classList.toggle('selected', row.dataset.uwy === selectedUwy); });
+      Object.keys(state.trace_indices).forEach(function(uwy) {
+        var traceIndex = state.trace_indices[uwy];
+        var selected = uwy === selectedUwy;
+        Plotly.restyle(plot, {'line.color': selected ? '#006b3c' : 'rgba(160, 160, 160, 0.40)', 'line.width': selected ? 3 : 1}, [traceIndex]);
+      });
+    }
+    Object.keys(TRACKER_PANELS).forEach(function(panelId) {
+      var panel = document.querySelector('[data-tracker-panel="' + panelId + '"]');
+      panel.querySelectorAll('[data-tracker-control]').forEach(function(control) { control.addEventListener('change', function() { renderTracker(panelId); }); });
+      panel.querySelectorAll('.it-nav-row, .pt-nav-row').forEach(function(row) { row.addEventListener('click', function() { var uwyControl = trackerControl(panel, 'uwy'); if (uwyControl) uwyControl.value = row.dataset.uwy; renderTracker(panelId); }); });
+      renderTracker(panelId);
+    });
+    function resizePlots() { document.querySelectorAll('.plot-container').forEach(function(element) { if (element.data) Plotly.Plots.resize(element); }); }
+    document.querySelectorAll('.nav-btn').forEach(function(button) { button.addEventListener('click', function() { var tabId = button.dataset.tab; document.querySelectorAll('.tab-content').forEach(function(tab) { tab.classList.toggle('active', tab.id === 'tab-' + tabId); }); document.querySelectorAll('.nav-btn').forEach(function(nav) { nav.classList.toggle('active', nav === button); }); setTimeout(resizePlots, 0); }); });
+    document.getElementById('sidebar-toggle-btn').addEventListener('click', function() { var sidebar = document.getElementById('sidebar-container'); sidebar.classList.toggle('collapsed'); this.textContent = sidebar.classList.contains('collapsed') ? '>' : '<'; setTimeout(resizePlots, 220); });
+    document.querySelectorAll('table[data-sortable]').forEach(function(table) { table.querySelectorAll('th button').forEach(function(button, columnIndex) { var ascending = true; button.addEventListener('click', function() { var rows = Array.from(table.tBodies[0].rows); rows.sort(function(left, right) { var a = left.cells[columnIndex].dataset.sortValue; var b = right.cells[columnIndex].dataset.sortValue; var numericA = Number(a); var numericB = Number(b); var comparison = Number.isFinite(numericA) && Number.isFinite(numericB) ? numericA - numericB : a.localeCompare(b, undefined, {numeric: true}); return ascending ? comparison : -comparison; }); ascending = !ascending; rows.forEach(function(row) { table.tBodies[0].appendChild(row); }); }); }); });
+  </script>
+</body>
+</html>

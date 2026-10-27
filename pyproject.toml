@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "actuarial-dash-blocks"
+version = "0.3.1"
+description = "Opinionated analytical building blocks and AIO views for Dash"
+requires-python = ">=3.12"
+dependencies = [
+  "dash>=4.4.1,<5",
+  "dash-ag-grid>=35.3,<36",
+  "plotly>=6.9,<7",
+  "pandas>=2.3,<3",
+  "Jinja2>=3.1.6,<4",
+  "itsdangerous>=2.2,<3",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=9.1,<10", "playwright>=1.63,<2", "ruff>=0.17,<0.18"]
+
+[project.scripts]
+actuarial-reference = "dash_examples.reference:main"
+actuarial-workbench = "dash_examples.workbench:main"
+actuarial-studio-demo = "dash_examples.studio:main"
+
+[tool.setuptools]
+package-dir = {"" = "source"}
+
+[tool.setuptools.packages.find]
+where = ["source"]
+include = ["dashboard", "dash_dashboard", "dash_examples"]
+
+[tool.setuptools.package-data]
+dash_dashboard = ["assets/*.css"]
+dashboard = ["templates/*.j2"]
+
+[tool.pytest.ini_options]
+testpaths = ["source/tests"]
+python_files = ["test_dash_*.py"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]
