@@ -33,7 +33,7 @@ def test_approved_rows_replace_only_rows_without_mutating_inputs():
 
 
 @pytest.mark.parametrize("view", ["% Relative", "EUR Absolute"])
-@pytest.mark.parametrize("alpha,spread", [("80%", 0.08), ("90%", 0.12), ("95%", 0.16)])
+@pytest.mark.parametrize("alpha,spread", [("±8%", 0.08), ("±12%", 0.12), ("±16%", 0.16)])
 def test_tracker_keeps_calendar_amounts_and_declared_denominators(view, alpha, spread):
     from dash_examples.reference_data import prepare_incurred_tracker
 
@@ -60,7 +60,8 @@ def test_tracker_keeps_calendar_amounts_and_declared_denominators(view, alpha, s
             expected = None if value is None else value / row["ultimate"]
             assert series.development[j] == expected
             assert series.values[j] == (value if view == "EUR Absolute" else expected)
-    scale = context["rows"][-1]["ultimate"] if view == "EUR Absolute" else 1
+    if view == "EUR Absolute":
+        assert not tracker.reference and not tracker.lower and not tracker.upper
     for j, reference in enumerate(tracker.reference):
         known = [i for i in range(len(base.uwys)) if base.observed_mask[i][j]]
         if not known:
@@ -68,13 +69,11 @@ def test_tracker_keeps_calendar_amounts_and_declared_denominators(view, alpha, s
         else:
             pooled = sum(base.histories["incurred"].cumulative[i][j] for i in known)
             denominator = sum(context["rows"][i]["ultimate"] for i in known)
-            assert reference == pytest.approx(pooled / denominator * scale)
+            assert reference == pytest.approx(pooled / denominator)
             assert tracker.lower[j] == pytest.approx(reference * (1 - spread))
             assert tracker.upper[j] == pytest.approx(reference * (1 + spread))
-    assert tracker.reference_label == "Pooled observed reference" + (
-        " · 2026 ultimate scale" if view == "EUR Absolute" else ""
-    )
-    assert tracker.band_label == f"{alpha} fixed demo spread (not fitted)"
+    assert tracker.reference_label == "Pooled observed reference"
+    assert tracker.band_label == f"Reference spread · {alpha}"
     assert context == before
     assert (
         prepare_incurred_tracker({**choices, "uwy": "2026"}, context, base=base)
@@ -155,13 +154,13 @@ def test_custom_emergence_figure_preserves_meaning_and_uses_shared_cohort_palett
     assert styled.data[-1].line.dash == "dash"
 
 
-def test_eight_page_composition_binds_providers_to_approved_results():
+def test_reference_pages_bind_providers_to_approved_results():
     from dash_dashboard import DataTable, MetricGrid, View
     from dash_examples.reference import build_dashboard, portfolio_summary
 
     dashboard = build_dashboard()
     assert dashboard.brand == "reserving-studio"
-    assert "synthetic" in dashboard.description.lower()
+    assert dashboard.description == "Actuarial analytics"
     assert tuple(page.id for page in dashboard.pages) == (
         "details",
         "triangle-data",
@@ -171,6 +170,7 @@ def test_eight_page_composition_binds_providers_to_approved_results():
         "actual-vs-expected",
         "tracker",
         "premium-tracker",
+        "components",
     )
     assert tuple(page.label for page in dashboard.pages) == (
         "Details",
@@ -181,6 +181,7 @@ def test_eight_page_composition_binds_providers_to_approved_results():
         "Actual vs Expected",
         "Incurred Tracker",
         "Premium Tracker",
+        "Components",
     )
     assert all(page.description for page in dashboard.pages)
     pages = {page.id: page for page in dashboard.pages}
@@ -191,7 +192,7 @@ def test_eight_page_composition_binds_providers_to_approved_results():
     assert {c.key: c.default for c in tracker.controls} == {
         "uwy": "2026",
         "view": "% Relative",
-        "alpha": "90%",
+        "alpha": "±12%",
     }
     assert {c.key: c.default for c in emergence.controls} == {
         "measure": "Incurred",
@@ -262,8 +263,8 @@ def test_app_calculates_only_on_action_and_retains_last_good_result_over_http():
         return calculate_sensitivity(assumptions)
 
     calculation = build_calculation(calculate=calculate)
-    assert calculation.page_id == "results"
-    assert "synthetic" in calculation.description.lower()
+    assert calculation.page_id == "components"
+    assert calculation.title == "Ultimate selection example"
     assert calculation.calculate is calculate
     assert calculation.initial_context == calculate_sensitivity(
         {"ultimate_multiplier": 1.0}
@@ -293,7 +294,7 @@ def test_app_calculates_only_on_action_and_retains_last_good_result_over_http():
     assert pages["results"]["props"]["hidden"] is True
     for key, page in pages.items():
         found = [c for c in _components(page) if c["props"].get("id") == "da-calculate"]
-        assert len(found) == (1 if key == "results" else 0)
+        assert len(found) == (1 if key == "components" else 0)
     assert not calls
     callback = next(key for key in app.callback_map if "da-calculation-status" in key)
 
@@ -352,7 +353,7 @@ def test_standard_preparation_never_constructs_figures_or_mutates_fixture(monkey
     snapshot = deepcopy(base)
     first = calculate_sensitivity({"ultimate_multiplier": 1.0})
     second = calculate_sensitivity({"ultimate_multiplier": 1.2})
-    choices = {"view": "% Relative", "alpha": "90%", "uwy": "2026"}
+    choices = {"view": "% Relative", "alpha": "±12%", "uwy": "2026"}
     before = prepare_incurred_tracker(choices, first, base=base)
     after = prepare_incurred_tracker(choices, second, base=base)
     for old, new in zip(before.series, after.series, strict=True):
@@ -393,11 +394,9 @@ def test_every_display_combination_renders_without_running_calculation():
     from itertools import product
     from math import prod
 
-    from dash._utils import stringify_id
     from dash_dashboard import View
-    from dash_dashboard.aio import ViewAIO
     from dash_examples.reference import build_dashboard, create_demo_app
-    from test_dash_aio import post_render
+    from test_dash_aio import post_render, render_packet
 
     def forbid_calculation(assumptions):
         raise AssertionError("Display selection must not calculate")
@@ -423,9 +422,9 @@ def test_every_display_combination_renders_without_running_calculation():
                 context=store,
             )
             assert response.status_code == 200, response.text
-            payload = response.get_json()["response"]
-            assert payload[stringify_id(ViewAIO.ids.error(view.id))]["children"] == ""
-            assert stringify_id(ViewAIO.ids.body(view.id)) in payload
+            payload = render_packet(response, view)
+            assert payload["error"] == ""
+            assert payload["body"]
             count += 1
     assert count == sum(
         prod(len(control.options) for control in page.blocks[0].controls)

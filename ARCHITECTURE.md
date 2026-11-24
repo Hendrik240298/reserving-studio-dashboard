@@ -17,6 +17,8 @@ A Page is a navigation destination. A View is an independently interactive analy
 
 The browser receives bounded, finite JSON summaries in signed envelopes. Signatures provide integrity, not encryption. Views identify the approved result revision they rendered. Calculation/provider failures retain the last good evidence. Views update independently, not as a cross-page atomic transaction.
 
+Tracker row clicks and dropdown selections set the year in the browser, without a navigation request to the server. Each View numbers its display requests in the browser. Python prepares an evidence response, but the browser applies it only if its request is still current. An in-place tracker update also requires the same mounted evidence signature; otherwise a change in navigator data is sent as a complete result. Display request numbers are separate from the approved calculation revision.
+
 ## Layout and deployment boundary
 
 Shared CSS and renderer policies own routine UI presentation. Authoring code supplies analytical content and meaningful choices, not component IDs or callbacks. The current runtime is local and single-process with synchronous calculation. Persistent multi-worker state, authentication, job orchestration, alternate navigation shells and standalone export are separate extensions.

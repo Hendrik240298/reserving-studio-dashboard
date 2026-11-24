@@ -15,7 +15,7 @@ def components(node):
             yield from components(child)
 
 
-def test_view_layout_encapsulates_labelled_controls_loading_and_safe_error():
+def test_view_layout_encapsulates_labelled_controls_and_safe_error():
     from dash_dashboard.aio import ViewAIO
 
     block = SimpleNamespace(
@@ -49,14 +49,16 @@ def test_view_layout_encapsulates_labelled_controls_loading_and_safe_error():
         isinstance(n, html.Label) and n.htmlFor == stringify_id(selector.id)
         for n in nodes
     )
-    assert any(isinstance(n, dcc.Loading) for n in nodes)
+    assert not any(isinstance(n, dcc.Loading) for n in nodes)
+    ordinary_view = ViewAIO(SimpleNamespace(id="ordinary", title="Ordinary", controls=()))
+    assert any(isinstance(n, dcc.Loading) for n in components(ordinary_view))
     error = next(
         n for n in nodes if getattr(n, "id", None) == ViewAIO.ids.error("incurred")
     )
     assert error.role == "alert"
     assert not error.children
     assert any(getattr(n, "id", None) == ViewAIO.ids.body("incurred") for n in nodes)
-    assert not any(isinstance(n, dcc.Store) for n in nodes)
+    assert {n.id["part"] for n in nodes if isinstance(n, dcc.Store)} == {"request", "response"}
     assert ViewAIO.ids.row("incurred", "2025") == {
         "component": "AnalyticalView",
         "aio_id": "incurred",
@@ -95,45 +97,78 @@ def post_render(
     keys=("uwy", "basis"),
     context=None,
     root=None,
+    tracker_render="",
+    client=None,
+    request=1,
 ):
     from dash_dashboard.aio import ViewAIO
 
-    callback_id = next(k for k in app.callback_map if "body" in k)
+    callback_id = next(k for k in app.callback_map if '"part":"response"' in k)
     callback = app.callback_map[callback_id]
-    assert len(callback["inputs"]) == 2
-    inputs = []
-    for dependency in callback["inputs"]:
-        value = context if dependency["id"] == "dashboard-context" else list(values)
-        inputs.append({**dependency, "value": value})
     state = []
     for dependency in callback["state"]:
         value = (
-            [ViewAIO.ids.control(block.id, key) for key in keys]
+            context
+            if dependency["id"] == "dashboard-context"
+            else list(values)
+            if dependency["property"] == "value"
+            else [ViewAIO.ids.control(block.id, key) for key in keys]
             if '"control"' in dependency["id"]
+            else tracker_render
+            if dependency["property"] == "data-tracker-render"
             else root or ViewAIO.ids.root(block.id)
         )
         state.append({**dependency, "value": value})
-    return app.server.test_client().post(
+    return (client or app.server.test_client()).post(
         "/_dash-update-component",
         json={
             "output": callback_id,
-            "outputs": [
-                {"id": ViewAIO.ids.body(block.id), "property": "children"},
-                {"id": ViewAIO.ids.error(block.id), "property": "children"},
-            ],
-            "inputs": inputs,
+            "outputs": {"id": ViewAIO.ids.response(block.id), "property": "data"},
+            "inputs": [{"id": ViewAIO.ids.request(block.id), "property": "data", "value": request}],
             "state": state,
-            "changedPropIds": [
-                stringify_id(ViewAIO.ids.control(block.id, keys[0])) + ".value"
-            ]
-            if keys
-            else ["dashboard-context.data"],
+            "changedPropIds": [stringify_id(ViewAIO.ids.request(block.id)) + ".data"],
         },
     )
 
 
-def test_registered_callback_dispatches_validated_controls_in_canonical_order():
+def render_packet(response, view):
     from dash_dashboard.aio import ViewAIO
+
+    payload = response.get_json()
+    assert "sideUpdate" not in payload
+    return payload["response"][stringify_id(ViewAIO.ids.response(view.id))]["data"]
+
+
+def test_tracker_replaces_evidence_when_provider_changes_navigator_values():
+    import plotly.graph_objects as go
+    from dash_dashboard import PlotlyFigure, TrackerRow, ViewResult
+
+    def provider(choices, context):
+        return ViewResult(
+            (PlotlyFigure("track", "Tracker", go.Figure(go.Scatter(y=[1, 2]))),),
+            tuple(TrackerRow(year, None, context["amount"], ()) for year in ("2025", "2026")),
+        )
+
+    app, view = make_app(provider)
+    first = render_packet(post_render(app, view, context={"amount": 100}), view)
+    signature = first["signature"]
+    response = post_render(
+        app, view, values=("2025", "Relative"), context={"amount": 100},
+        tracker_render=signature, request=2,
+    )
+    view_update = render_packet(response, view)
+    assert view_update["request"] == 2
+    assert "body" not in view_update
+    assert any("figure" in props for _, props in view_update["updates"])
+
+    response = post_render(app, view, context={"amount": 250}, tracker_render=signature)
+    revised = render_packet(response, view)
+    assert "updates" not in revised
+    assert revised["signature"] != signature
+    assert "250" in str(revised["body"])
+
+
+def test_registered_callback_dispatches_validated_controls_in_canonical_order():
     from dash_dashboard.model import ViewResult
     from dashboard.blocks import TextBlock
 
@@ -159,11 +194,11 @@ def test_registered_callback_dispatches_validated_controls_in_canonical_order():
         context={"factor": 3},
     )
     assert response.status_code == 200, response.text
-    payload = response.get_json()["response"]
+    payload = render_packet(response, block)
     assert calls == [({"uwy": "2025", "basis": "Absolute"}, {"factor": 3})]
     assert "2025 Absolute 3" in response.text
     assert list(calls[0][0]) == ["uwy", "basis"]
-    assert payload[stringify_id(ViewAIO.ids.error(block.id))]["children"] == ""
+    assert payload["error"] == ""
 
 
 def test_duplicate_view_ids_rejected_before_callbacks_registered():
@@ -205,14 +240,9 @@ def test_invalid_control_payload_never_dispatches_or_overwrites_body(
     app, block = make_app(lambda choices, context: calls.append(choices))
     response = post_render(app, block, values=values, keys=keys, root=root)
     assert response.status_code == 200, response.text
-    from dash_dashboard.aio import ViewAIO
-
-    payload = response.get_json()["response"]
-    assert stringify_id(ViewAIO.ids.body(block.id)) not in payload
-    assert (
-        payload[stringify_id(ViewAIO.ids.error(block.id))]["children"]
-        == "Unable to update this view. Please try again."
-    )
+    payload = render_packet(response, block)
+    assert "body" not in payload
+    assert payload["error"] == "Unable to update this view. Please try again."
     assert not calls
     assert any(record.exc_info for record in caplog.records)
 
@@ -242,80 +272,12 @@ def test_app_context_loader_is_used_before_provider_with_deep_copy(caplog):
     assert "PRIVATE provider failure" in caplog.text
 
 
-def post_navigation(
-    app,
-    block,
-    *,
-    clicked="2025",
-    counts=(1, 0),
-    years=("2025", "2026"),
-    current="2026",
-    triggered=True,
-    target=None,
-):
-    from dash_dashboard.aio import ViewAIO
-
-    callback_id = next(k for k in app.callback_map if '"key":"uwy"' in k)
-    callback = app.callback_map[callback_id]
-    state = []
-    for dependency in callback["state"]:
-        if '"row"' in dependency["id"]:
-            value = [ViewAIO.ids.row(block.id, year) for year in years]
-        elif '"root"' in dependency["id"]:
-            value = ViewAIO.ids.root(block.id)
-        else:
-            value = current
-        state.append({**dependency, "value": value})
-    return app.server.test_client().post(
-        "/_dash-update-component",
-        json={
-            "output": callback_id,
-            "outputs": {
-                "id": ViewAIO.ids.control((target or block).id, "uwy"),
-                "property": "value",
-            },
-            "inputs": [{**callback["inputs"][0], "value": list(counts)}],
-            "state": state,
-            "changedPropIds": [
-                stringify_id(ViewAIO.ids.row(block.id, clicked)) + ".n_clicks"
-            ]
-            if triggered
-            else [],
-        },
-    )
-
-
-def test_navigator_sets_uwy_from_actual_trigger_not_dom_order():
-    from dash_dashboard.aio import ViewAIO
-
-    app, block = make_app(lambda choices, context: None)
-    response = post_navigation(app, block, counts=(0, 1), years=("2026", "2025"))
-    assert response.status_code == 200, response.text
-    assert (
-        response.get_json()["response"][
-            stringify_id(ViewAIO.ids.control(block.id, "uwy"))
-        ]["value"]
-        == "2025"
-    )
-
-
-@pytest.mark.parametrize(
-    "kwargs",
-    [
-        {"triggered": False},
-        {"counts": (0, 0)},
-        {"clicked": "2099", "years": ("2099", "2026")},
-        {"clicked": "2099"},
-        {"current": "2025"},
-        {"years": ("2025", "2025")},
-        {"counts": (True, 0)},
-    ],
-)
-def test_navigator_ignores_initial_selected_and_forged_rows(kwargs):
-    app, block = make_app(lambda choices, context: None)
-    response = post_navigation(app, block, **kwargs)
-    assert response.status_code == 200, response.text
-    assert response.get_json()["response"] == {}
+def test_navigator_has_no_server_callback():
+    app, _ = make_app(lambda choices, context: None)
+    dependencies = app.server.test_client().get("/_dash-dependencies").get_json()
+    navigation = next(item for item in dependencies if '"key":"uwy"' in item["output"])
+    assert navigation["clientside_function"]
+    assert "callback" not in app.callback_map[navigation["output"]]
 
 
 def test_root_cannot_dispatch_another_registered_no_control_view():
@@ -341,26 +303,7 @@ def test_root_cannot_dispatch_another_registered_no_control_view():
     )
     assert response.status_code == 200
     assert not calls
-    assert (
-        stringify_id(ViewAIO.ids.body(first.id)) not in response.get_json()["response"]
-    )
-
-
-def test_navigator_cannot_target_another_registered_view():
-    from dataclasses import replace
-
-    from dash_dashboard.aio import ViewAIO, register_view_callbacks
-
-    _, first = make_app(lambda choices, context: None, view_id="first")
-    second = replace(first, id="second")
-    app = Dash(__name__)
-    app.layout = html.Div(
-        [dcc.Store(id="dashboard-context"), ViewAIO(first), ViewAIO(second)]
-    )
-    register_view_callbacks(app, [first, second])
-    response = post_navigation(app, second, target=first)
-    assert response.status_code == 200
-    assert response.get_json()["response"] == {}
+    assert "body" not in render_packet(response, first)
 
 
 def test_empty_all_controls_dispatch_initial_result_from_context():
@@ -403,7 +346,6 @@ def test_apps_with_identical_view_ids_keep_independent_providers_and_contexts():
 
 
 def test_provider_failure_preserves_last_body_then_recovers(caplog):
-    from dash_dashboard.aio import ViewAIO
     from dash_dashboard.model import ViewResult
     from dashboard.blocks import TextBlock
 
@@ -413,16 +355,15 @@ def test_provider_failure_preserves_last_body_then_recovers(caplog):
         return ViewResult(blocks=(TextBlock("Result", (str(context["factor"]),)),))
 
     app, block = make_app(provider)
-    body_id = stringify_id(ViewAIO.ids.body(block.id))
-    error_id = stringify_id(ViewAIO.ids.error(block.id))
-    first = post_render(app, block, context={"factor": 1}).get_json()["response"]
-    assert body_id in first and first[error_id]["children"] == ""
+    first = render_packet(post_render(app, block, context={"factor": 1}), block)
+    assert "body" in first and first["error"] == ""
     failed = post_render(app, block, context={"factor": 0})
-    assert body_id not in failed.get_json()["response"]
-    assert failed.get_json()["response"][error_id]["children"]
+    failure = render_packet(failed, block)
+    assert "body" not in failure
+    assert failure["error"]
     assert "PRIVATE" not in failed.text
-    recovered = post_render(app, block, context={"factor": 2}).get_json()["response"]
-    assert body_id in recovered and recovered[error_id]["children"] == ""
+    recovered = render_packet(post_render(app, block, context={"factor": 2}), block)
+    assert "body" in recovered and recovered["error"] == ""
     assert "PRIVATE exception details" in caplog.text
 
 

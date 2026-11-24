@@ -15,10 +15,10 @@ from dash_dashboard import (
     View,
     ViewResult,
 )
-from dash_dashboard.aio import ViewAIO
 from dash_dashboard.app import create_app
 from dash_dashboard.rendering import render_block
 from plotly.utils import PlotlyJSONEncoder
+from test_dash_aio import post_render, render_packet
 
 
 def nodes(value):
@@ -34,35 +34,7 @@ def nodes(value):
 
 
 def render_view(client, app, view, context):
-    callback_id = next(key for key in app.callback_map if '"part":"body"' in key)
-    callback = app.callback_map[callback_id]
-    return client.post(
-        "/_dash-update-component",
-        json={
-            "output": callback_id,
-            "outputs": [
-                {"id": ViewAIO.ids.body(view.id), "property": "children"},
-                {"id": ViewAIO.ids.error(view.id), "property": "children"},
-            ],
-            "inputs": [
-                {
-                    **dependency,
-                    "value": context if dependency["id"] == "dashboard-context" else [],
-                }
-                for dependency in callback["inputs"]
-            ],
-            "state": [
-                {
-                    **dependency,
-                    "value": []
-                    if '"control"' in dependency["id"]
-                    else ViewAIO.ids.root(view.id),
-                }
-                for dependency in callback["state"]
-            ],
-            "changedPropIds": ["dashboard-context.data"],
-        },
-    )
+    return post_render(app, view, values=(), keys=(), context=context, client=client)
 
 
 @pytest.mark.parametrize(
@@ -121,11 +93,9 @@ def test_evidence_ids_separate_shell_static_view_and_block_over_http(
     for view in (first, second):
         response = render_view(client, app, view, context)
         assert response.status_code == 200, response.text
-        payload = response.get_json()["response"]
-        assert payload[stringify_id(ViewAIO.ids.error(view.id))]["children"] == ""
-        all_nodes.extend(
-            nodes(payload[stringify_id(ViewAIO.ids.body(view.id))]["children"])
-        )
+        payload = render_packet(response, view)
+        assert payload["error"] == ""
+        all_nodes.extend(nodes(payload["body"]))
     identities = [n["props"]["id"] for n in all_nodes if "id" in n["props"]]
     assert len(identities) == len(set(map(stringify_id, identities)))
     evidence_nodes = [n for n in all_nodes if n.get("type") == component_type]

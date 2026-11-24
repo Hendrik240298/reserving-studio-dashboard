@@ -29,10 +29,31 @@ from .model import (
 )
 
 
-def triangle(table, *, amount_scale=1.0, amount_unit="") -> TableSurface:
-    """Chronological development evidence, with existing table validation/scaling."""
+def triangle(
+    table,
+    *,
+    amount_scale=1.0,
+    amount_unit="",
+    color_scale=None,
+    number_decimals=None,
+    unavailable_cells=(),
+) -> TableSurface:
+    """Chronological evidence with display-only scaling, precision and colors.
+
+    ``color_scale='column'`` compares observed numeric values within each age.
+    ``number_decimals`` affects number columns only; other formats stay unchanged.
+    ``unavailable_cells`` is a tuple of (UWY, age) string coordinates for observed
+    but missing derived values, e.g. a ratio with a zero denominator. These show
+    an em dash; undeclared missing cells must still form a trailing future region.
+    """
     surface = TableSurface(
-        table, triangular=True, amount_scale=amount_scale, amount_unit=amount_unit
+        table,
+        triangular=True,
+        amount_scale=amount_scale,
+        amount_unit=amount_unit,
+        color_scale=color_scale,
+        number_decimals=number_decimals,
+        unavailable_cells=unavailable_cells,
     )
     validate_evidence(surface)
     return surface

@@ -7,7 +7,6 @@ from xml.etree import ElementTree
 import pandas as pd
 import plotly.graph_objects as go
 import pytest
-from dash._utils import stringify_id
 from dash_dashboard import (
     Choice,
     Dashboard,
@@ -20,9 +19,8 @@ from dash_dashboard import (
     create_app,
     development_tracker,
 )
-from dash_dashboard.aio import ViewAIO
 from dash_dashboard.rendering import styled_figure
-from test_dash_aio import post_render
+from test_dash_aio import post_render, render_packet
 from test_dash_app import find_component
 from test_dash_refinement import nodes
 
@@ -37,8 +35,8 @@ def render_http(view):
     context = find_component(layout.get_json(), "dashboard-context")["data"]
     response = post_render(app, view, values=("2026",), keys=("uwy",), context=context)
     assert response.status_code == 200
-    payload = response.get_json()["response"]
-    error = payload[stringify_id(ViewAIO.ids.error(view.id))]["children"]
+    payload = render_packet(response, view)
+    error = payload["error"]
     return payload, error
 
 
@@ -140,7 +138,7 @@ def test_invalid_mapping_is_rejected_under_both_policies_directly_and_over_http(
         )
     payload, error = render_http(mapped_view(source, policy, mapping))
     assert error
-    assert stringify_id(ViewAIO.ids.body("custom")) not in payload
+    assert "body" not in payload
     assert source.to_json() == before
 
 

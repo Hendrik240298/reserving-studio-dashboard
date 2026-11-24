@@ -144,7 +144,7 @@ def test_workbench_live_all_tracker_choices_and_native_table_variants():
                 choose(page, scope, key, value)
             result = triangle_view.provider(choices, {})
             surface = result.blocks[0]
-            expect(scope.locator("caption")).to_have_text(surface.table.title)
+            expect(scope.get_by_role("table", name=surface.table.title)).to_be_visible()
             actual = scope.locator("tbody tr").evaluate_all(
                 "rows=>rows.map(r=>Array.from(r.cells).map(c=>c.dataset.value))"
             )

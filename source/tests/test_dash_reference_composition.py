@@ -57,10 +57,11 @@ def test_reference_matches_navigation_and_table_first_results_composition():
         "Actual vs Expected",
         "Incurred Tracker",
         "Premium Tracker",
+        "Components",
     ]
     pages = {page.id: page for page in dashboard.pages}
     action = build_calculation()
-    assert action.position == "after" and action.page_id == "results"
+    assert action.position == "before" and action.page_id == "components"
     view = pages["results"].blocks[0]
     evidence = view.provider({}, action.initial_context)
     assert len(evidence.blocks) == 1 and isinstance(evidence.blocks[0], DataTable)

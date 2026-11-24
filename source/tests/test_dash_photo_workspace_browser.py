@@ -7,7 +7,7 @@ from playwright.sync_api import expect
 from test_dash_browser import browser, choose, navigate
 
 EVIDENCE = (
-    Path(__file__).parents[2] / "build/verification/reference-fidelity/parent-browser"
+    Path(__file__).parents[2] / "build/verification/analytical-polish/all-pages"
 )
 
 
@@ -75,6 +75,8 @@ def test_complete_reference_navigation_evidence_controls_and_resize(width, heigh
                 expect(section.locator(".da-amount-badge")).to_have_count(10)
             if destination.id == "results":
                 expect(section.locator(".ag-row").first).to_be_visible()
+                expect(section.locator(".da-calculation")).to_have_count(0)
+            elif destination.id == "components":
                 expect(
                     section.get_by_role("button", name="Calculate", exact=True)
                 ).to_be_visible()
@@ -110,8 +112,7 @@ def test_complete_reference_navigation_evidence_controls_and_resize(width, heigh
         scope = section.locator(".da-view")
         choose(page, scope, "measure", "GWP")
         choose(page, scope, "view", "Cumulative")
-        expect(section.locator("caption")).to_contain_text("GWP")
-        expect(section.locator("caption")).to_contain_text("Cumulative")
+        expect(section.get_by_role("table", name="Cumulative GWP · EUR m")).to_be_visible()
         section = navigate(page, "Premium Tracker")
         scope = section.locator(".da-view")
         choose(page, scope, "measure", "GEP")

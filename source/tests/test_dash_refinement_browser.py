@@ -83,14 +83,9 @@ def test_reference_pages_geometry_focus_resize_and_screenshots(width, height):
                         '(e)=>e.matches(":focus-visible") && parseFloat(getComputedStyle(e).outlineWidth)>=2'
                     )
             else:
-                expect(
-                    section.get_by_role("button", name="Calculate", exact=True)
-                ).to_be_visible()
+                expect(section.locator(".da-calculation")).to_have_count(0)
                 expect(section.locator(".ag-root")).to_be_visible()
                 expect(section.locator(".da-metric")).to_have_count(0)
-                table = section.locator(".ag-root").bounding_box()
-                form = section.locator(".da-calculation").bounding_box()
-                assert form["y"] >= table["y"] + table["height"]
                 headers = section.locator(".ag-header-cell").evaluate_all(
                     "es=>es.map(e=>e.getBoundingClientRect().toJSON())"
                 )
@@ -154,7 +149,9 @@ def test_reference_calculation_propagates_approved_revision_and_retains_errors()
         before = scope.locator(".js-plotly-plot").evaluate(
             '(p)=>Array.from(p.data.find(t=>t.name==="2025").y)'
         )
-        section = navigate(page, "Reserving Results")
+        navigate(page, "Reserving Results")
+        results = page.locator('.da-page[id*="results"] .da-result')
+        navigate(page, "Components")
         metric = (
             page.locator(".da-metric")
             .filter(has=page.get_by_text("Selected ultimate · EUR", exact=True))
@@ -186,7 +183,7 @@ def test_reference_calculation_propagates_approved_revision_and_retains_errors()
             )
             expected = f"{sum(r['ultimate'] for r in calculate_sensitivity({'ultimate_multiplier': 1.1})['rows']):,.0f}"
             expect(metric).to_have_text(expected)
-            expect(section.locator(".da-result")).to_have_attribute(
+            expect(results).to_have_attribute(
                 "data-result-revision", "1"
             )
             expect(second_metric).to_have_text(initial)
@@ -210,7 +207,7 @@ def test_reference_calculation_propagates_approved_revision_and_retains_errors()
             expect(section.locator(".da-result")).to_have_attribute(
                 "data-result-revision", "1"
             )
-            section = navigate(page, "Reserving Results")
+            navigate(page, "Components")
             field.fill("1.3")
             field.press("Tab")
             page.get_by_role("button", name="Calculate", exact=True).click()
@@ -219,7 +216,7 @@ def test_reference_calculation_propagates_approved_revision_and_retains_errors()
             )
             assert "PRIVATE" not in page.locator("#da-calculation-error").inner_text()
             expect(metric).to_have_text(expected)
-            expect(section.locator(".da-result")).to_have_attribute(
+            expect(results).to_have_attribute(
                 "data-result-revision", "1"
             )
             field.fill("1.2")
@@ -228,7 +225,7 @@ def test_reference_calculation_propagates_approved_revision_and_retains_errors()
             expect(page.locator("#da-calculation-status")).to_have_text(
                 "Calculation 2 applied."
             )
-            expect(section.locator(".da-result")).to_have_attribute(
+            expect(results).to_have_attribute(
                 "data-result-revision", "2"
             )
             expect(page.locator("#da-calculation-error")).to_be_empty()

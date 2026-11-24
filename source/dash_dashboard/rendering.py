@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 from decimal import Decimal
+from hashlib import sha256
 from html import escape
 from urllib.parse import quote
 
@@ -20,6 +21,7 @@ from dashboard.blocks import (
     PlotlyFigure,
     TextBlock,
 )
+from plotly.io.json import to_json_plotly
 
 from .model import TableSurface, View, ViewResult, validate_evidence
 
@@ -68,6 +70,8 @@ def format_value(value, kind="text", *, scale=1.0, decimals=None):
         return f"{value:.1f}%"
     if kind == "amount":
         return f"{value:,.{0 if decimals is None else decimals}f}"
+    if decimals is not None:
+        return f"{value:,.{decimals}f}"
     return f"{value:,.2f}".rstrip("0").rstrip(".")
 
 
@@ -165,9 +169,23 @@ def styled_figure(
     return fig
 
 
-def _triangle(surface):
+def _triangle(surface, *, show_caption):
     table = surface.table
     cols = table.columns
+    ranges = {}
+    if surface.color_scale == "column":
+        for col in cols[1:]:
+            if col.value_format == "text":
+                continue
+            values = [
+                float(row[col.key])
+                for row in table.rows
+                if not is_missing(row.get(col.key))
+            ]
+            if values:
+                magnitude = max(map(abs, values)) or 1
+                normalized = [value / magnitude for value in values]
+                ranges[col.key] = (magnitude, min(normalized), max(normalized))
     rows = []
     for row in table.rows:
         cells = []
@@ -181,7 +199,10 @@ def _triangle(surface):
         )
         for i, col in enumerate(cols):
             value = row.get(col.key)
-            future = i > 0 and is_missing(value)
+            unavailable = (
+                str(row.get(cols[0].key)), col.key
+            ) in surface.unavailable_cells
+            future = i > 0 and is_missing(value) and not unavailable
             text = (
                 ""
                 if future
@@ -189,7 +210,11 @@ def _triangle(surface):
                     value,
                     col.value_format,
                     scale=surface.amount_scale if col.value_format == "amount" else 1,
-                    decimals=2 if surface.amount_scale != 1 else 0,
+                    decimals=(
+                        (2 if surface.amount_scale != 1 else 0)
+                        if col.value_format == "amount"
+                        else surface.number_decimals
+                    ),
                 )
             )
             negative = (
@@ -200,29 +225,45 @@ def _triangle(surface):
             )
             if negative:
                 text = f"({text[1:]})"
-            classes = ["da-future"] if future else []
+            classes = (
+                ["da-future"] if future else ["da-unavailable"] if unavailable else []
+            )
             if negative:
                 classes.append("da-negative")
             if i == latest:
                 classes.append("da-latest")
+            style = {}
+            if not is_missing(value) and col.key in ranges:
+                magnitude, low, high = ranges[col.key]
+                position = (
+                    (float(value) / magnitude - low) / (high - low)
+                    if high != low else 0.5
+                )
+                # Quiet warm-to-cool fill; text/negative styling remains readable.
+                start, end = (250, 235, 214), (214, 235, 229)
+                rgb = tuple(round(a + position * (b - a)) for a, b in zip(start, end, strict=True))
+                if high == low:
+                    rgb = (242, 244, 243)
+                style["backgroundColor"] = "rgb" + str(rgb)
             cells.append(
                 html.Td(
                     text,
+                    style=style,
                     className=" ".join(classes),
-                    title="Unobserved" if future else str(value),
-                    **{"data-value": "" if future else str(value)},
+                    title="Unobserved" if future else "Unavailable" if unavailable else str(value),
+                    **{"data-value": "" if future or unavailable else str(value)},
                 )
             )
         rows.append(html.Tr(cells))
     return html.Div(
         html.Table(
-            [
-                html.Caption(table.title),
+            ([html.Caption(table.title)] if show_caption else [])
+            + [
                 html.Thead(html.Tr([html.Th(c.label, scope="col") for c in cols])),
                 html.Tbody(rows),
             ],
             className="da-development-table",
-            **{"aria-label": table.title},
+            **{"aria-label": table.title, "data-color-scale": surface.color_scale or "none"},
         ),
         className="da-table-scroll",
         tabIndex=0,
@@ -237,13 +278,15 @@ def _records(surface, identity):
         "number": "(,.2f",
         "percent": "(.1%",
     }
+    if surface.number_decimals is not None:
+        formats["number"] = f"(,.{surface.number_decimals}f"
     columns = []
     for column in table.columns:
         definition = {
             "field": column.key,
             "headerName": column.label,
             "minWidth": 76 if column.value_format == "text" else 110,
-            "width": 90 if column.value_format == "text" else 120,
+            "flex": 0.75 if column.value_format == "text" else 1,
             "filter": True,
             "sortable": True,
             "resizable": True,
@@ -358,7 +401,9 @@ def render_block(
         table = surface.table
         identifier = _evidence_id(namespace, "table", table.id)
         body = (
-            _triangle(surface) if surface.triangular else _records(surface, identifier)
+            _triangle(surface, show_caption=not show_title)
+            if surface.triangular
+            else _records(surface, identifier)
         )
         return _card(
             table.title,
@@ -411,7 +456,8 @@ def render_block(
 
 def _sparkline(values, label):
     """Gaps split SVG paths; never draw a fictitious line through unknown quarters."""
-    finite = [float(v) for v in values if not is_missing(v) and math.isfinite(v)]
+    observed = [i for i, v in enumerate(values) if not is_missing(v) and math.isfinite(v)]
+    finite = [float(values[i]) for i in observed]
     if not finite:
         return html.Span("—", className="da-sparkline-empty")
     # Normalize before subtraction/multiplication so finite extremes stay bounded.
@@ -419,6 +465,7 @@ def _sparkline(values, label):
     finite = [v / magnitude for v in finite]
     low, high = min(0, min(finite)), max(finite)
     span = high - low or 1
+    first, last = observed[0], observed[-1]
     paths, current = [], []
     for i, value in enumerate(values):
         if is_missing(value) or not math.isfinite(value):
@@ -428,7 +475,7 @@ def _sparkline(values, label):
         else:
             current.append(
                 (
-                    3 + 110 * i / max(1, len(values) - 1),
+                    3 + 110 * (i - first) / (last - first) if last > first else 58,
                     27 - 24 * (float(value) / magnitude - low) / span,
                 )
             )
@@ -444,7 +491,7 @@ def _sparkline(values, label):
     drawing = "".join(
         '<polyline points="'
         + " ".join(f"{x:.2f},{y:.2f}" for x, y in p)
-        + '" fill="none" stroke="#16835b" stroke-width="2"/>'
+        + '" fill="none" stroke="#16835b" stroke-width="1.25" vector-effect="non-scaling-stroke"/>'
         for p in paths
     )
     dots = "".join(
@@ -543,12 +590,12 @@ def render_result(result, block, choices):
     columns = ["44px"]
     if block.show_ratio:
         headings.append("Selected LR")
-        columns.append("minmax(58px, .7fr)")
+        columns.append("minmax(58px, .45fr)")
     headings.extend((block.primary_label, block.first_sparkline_label))
-    columns.extend(("minmax(64px, .8fr)", "minmax(64px, 1fr)"))
+    columns.extend(("minmax(60px, .5fr)", "minmax(80px, 1.2fr)"))
     if block.second_sparkline_label:
         headings.append(block.second_sparkline_label)
-        columns.append("minmax(64px, 1fr)")
+        columns.append("minmax(80px, 1.2fr)")
     for row in result.rows:
         active = row.uwy == choices["uwy"]
         evidence = [html.Span(row.uwy, className="da-uwy-year")]
@@ -633,6 +680,52 @@ def render_result(result, block, choices):
             html.Span(f"Selected LR: {format_value(selected_row.ratio, 'percent')}")
         )
     return html.Div(
-        [html.Div(summary, className="da-tracker-summary"), layout],
+        [html.Div(summary, id=ViewAIO.ids.summary(block.id), className="da-tracker-summary"), layout],
         className="da-view-content",
     )
+
+
+def tracker_update(body, previous_signature, wrapped):
+    """Target mounted components only when all other rendered tracker evidence matches."""
+    summary, layout = body.children
+    plot, navigator = layout.children
+    (card,) = plot.children
+    if getattr(card, "className", None) != "da-card da-plot-card":
+        return None, ""
+    *titles, frame = card.children
+    graph = frame.children
+    if not isinstance(graph, dcc.Graph):
+        return None, ""
+
+    header, columns, *buttons = navigator.children
+    selected_props = ("className", "aria-pressed")
+    row_props = []
+    for button in buttons:
+        props = button.to_plotly_json()["props"]
+        row_props.append(
+            {k: v for k, v in props.items() if k not in (*selected_props, "n_clicks")}
+        )
+    # A provider can change its rows even on a UWY switch. Replace the full
+    # result if any evidence other than the chart and selection has changed.
+    unchanged = [
+        wrapped,
+        titles,
+        frame.className,
+        {k: v for k, v in graph.to_plotly_json()["props"].items() if k != "figure"},
+        navigator.style,
+        header,
+        columns,
+        row_props,
+    ]
+    signature = sha256(to_json_plotly(unchanged).encode()).hexdigest()
+    if signature != previous_signature:
+        return None, signature
+
+    return [
+        (graph.id, {"figure": graph.figure}),
+        (summary.id, {"children": summary.children}),
+        *(
+            (button.id, {prop: getattr(button, prop) for prop in selected_props})
+            for button in buttons
+        ),
+    ], signature

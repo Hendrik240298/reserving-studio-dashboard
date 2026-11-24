@@ -1,4 +1,4 @@
-"""Eight analytical pages over one approved synthetic calculation result.
+"""Eight analytical pages and a component gallery over one synthetic snapshot.
 
 Run with ``PYTHONPATH=source .venv-dash/bin/python -m dash_examples.reference``.
 The standard tracker consumes data; the emergence chart shows the custom-figure
@@ -13,6 +13,7 @@ from dash_dashboard import (
     Calculation,
     Choice,
     Dashboard,
+    Grid,
     KeyValueList,
     Metric,
     MetricGrid,
@@ -27,13 +28,14 @@ from dash_dashboard import (
 )
 from dash_dashboard.rendering import PALETTE
 from dashboard.calendar_data import prepare_calendar_data
-from dashboard.calendar_views import prepare_analysis, prepare_results
+from dashboard.calendar_views import prepare_results
 
 from .reference_data import (
     prepare_actual_vs_expected,
     prepare_data,
     prepare_emergence_data,
     prepare_incurred_tracker,
+    prepare_link_ratio_data,
     prepare_premium_tracker,
     prepare_triangle_data,
 )
@@ -172,7 +174,7 @@ def actual_vs_expected_view(choices, context, *, base=None):
     detail = (
         None
         if data["delta_ratio"] is None
-        else f"{data['delta_ratio']:+.1%} versus carry-forward baseline"
+        else f"{data['delta_ratio']:+.1%} versus expected"
     )
     return ViewResult(
         blocks=(
@@ -209,8 +211,54 @@ def portfolio_summary(choices, context, *, base=None):
 
 
 def triangle_analysis_view(choices, context, *, base=None):
-    """Observed adjacent-age link ratios; no fitted numerical model."""
-    return ViewResult(blocks=(prepare_analysis(prepare_data(context, base=base))[0],))
+    """Adjacent-age factors on the same chronological surface as raw triangles."""
+    data = prepare_data(context, base=base)
+    table = prepare_link_ratio_data(choices, context, base=data)
+    unavailable = tuple(
+        (year, str(age))
+        for year, row, mask in zip(data.uwys, table.rows, data.observed_mask, strict=True)
+        for j, age in enumerate(data.development_months[1:], 1)
+        if mask[j - 1] and mask[j] and row[str(age)] is None
+    )
+    return ViewResult(
+        blocks=(triangle(table, number_decimals=3, unavailable_cells=unavailable),)
+    )
+
+
+def components_page():
+    """Keep authoring illustrations outside the analytical workflow."""
+    return Page(
+        "components",
+        "Components",
+        (
+            MetricGrid(
+                (
+                    Metric("Metric · amount", 1_250_000, "amount"),
+                    Metric("Metric · ratio", 0.72, "percent"),
+                )
+            ),
+            Grid(
+                (
+                    TextBlock(
+                        "Text card",
+                        ("Use this card for assumptions or interpretation. This text card and the component guide sit side by side in a responsive grid.",),
+                    ),
+                    KeyValueList(
+                        "Where to see other components",
+                        (
+                            ("Labelled values & metrics", "Details"),
+                            ("Triangle & display controls", "Triangle Data / Triangle Analysis"),
+                            ("Plotly chart", "Emergence Patterns"),
+                            ("Filterable records grid", "Reserving Results"),
+                            ("Chart & linked UWY navigator", "Incurred Tracker / Premium Tracker"),
+                        ),
+                    ),
+                ),
+                (40, 60),
+            ),
+        ),
+        description="Examples of reusable dashboard blocks and controls.",
+    )
 
 
 def build_dashboard():
@@ -230,7 +278,7 @@ def build_dashboard():
         years=tuple(reversed(base.uwys)),
         default_year="2026",
         controls=(
-            Choice("alpha", "Demo interval", ("80%", "90%", "95%"), "90%"),
+            Choice("alpha", "Reference spread", ("±8%", "±12%", "±16%"), "±12%"),
             amount_view,
         ),
         primary_label="Incurred · EUR",
@@ -298,10 +346,11 @@ def build_dashboard():
         "triangle-analysis",
         "Observed link ratios",
         partial(triangle_analysis_view, base=base),
+        controls=(Choice("measure", "Type", ("Incurred", "GWP", "GEP"), "Incurred"),),
     )
     return Dashboard(
         "Reserving overview",
-        base.segment,
+        "Motor Portfolio",
         pages=(
             Page(
                 "details",
@@ -310,7 +359,7 @@ def build_dashboard():
                     KeyValueList(
                         "Snapshot context",
                         (
-                            ("Segment", base.segment),
+                            ("Segment", "Motor Portfolio"),
                             ("Valuation", base.valuation),
                             ("Data cutoff", base.data_cutoff),
                             ("Underwriting years", f"{base.uwys[0]}–{base.uwys[-1]}"),
@@ -332,11 +381,11 @@ def build_dashboard():
                     TextBlock(
                         "Assumptions & interpretation",
                         (
-                            "Deterministic synthetic calendar histories with declared loss and premium ultimates, not fitted outputs. Calculate approves a loss-ultimate sensitivity; observed incurred, GWP and GEP remain unchanged.",
+                            "The calculation example on Components applies a loss-ultimate multiplier across underwriting years. Observed incurred, written premium and earned premium remain unchanged.",
                             "Relative incurred divides by each cohort selected loss ultimate. Relative GWP and GEP each divide by their own declared premium ultimate, never the latest observation. The premium navigator shows the selected measure ultimate and both normalized histories; premium has no inferred uncertainty band.",
-                            "Incurred tracker intervals are fixed ±8%, ±12% and ±16% demo spreads, not fitted probability coverage. The pooled observed reference changes cohort mix by age; absolute references use the fixed 2026 ultimate scale, not the navigator selection.",
-                            "Actual versus expected compares the last observed quarterly incurred increment with the previous observed quarter carried forward per cohort. This synthetic carry-forward baseline is not a fitted reserving expectation; the delta is actual minus expected on the same EUR axis.",
-                            "Triangles share the same observation calendar as the trackers. Display scaling to EUR m leaves raw amounts unchanged. Observed zero and negative corrections remain evidence; future quarters remain unknown, never zero.",
+                            "Relative incurred reference spreads use the selected fixed width: ±8%, ±12% or ±16%. These widths are not probability coverage. The pooled observed reference changes cohort mix by age. Absolute trackers show cohort amounts only, without relative references or spreads.",
+                            "Actual versus expected compares the last observed quarterly incurred increment with the previous observed quarter carried forward per cohort. The delta is actual minus expected, in EUR.",
+                            "Triangles and trackers share an observation calendar. Ages are in months. Display scaling to EUR m leaves raw amounts unchanged. Link ratios divide consecutive cumulative amounts and are unavailable when the earlier amount is zero. Future quarters remain blank, not zero.",
                         ),
                     ),
                 ),
@@ -352,7 +401,7 @@ def build_dashboard():
                 "triangle-analysis",
                 "Triangle Analysis",
                 (analysis,),
-                description="Inspect observed adjacent-age incurred link ratios by underwriting year.",
+                description="Inspect development factors by underwriting year.",
             ),
             Page(
                 "emergence",
@@ -364,13 +413,13 @@ def build_dashboard():
                 "results",
                 "Reserving Results",
                 (results,),
-                description="Review approved portfolio totals and UWY evidence; calculate only when assumptions are ready.",
+                description="Review reserving results by underwriting year.",
             ),
             Page(
                 "actual-vs-expected",
                 "Actual vs Expected",
                 (actual_expected,),
-                description="Observed quarter versus previous-quarter carry-forward baseline.",
+                description="Compare quarterly incurred with the previous-quarter expectation.",
             ),
             Page(
                 "tracker",
@@ -384,10 +433,11 @@ def build_dashboard():
                 (premium,),
                 description="Compare written and earned premium development with declared premium ultimates.",
             ),
+            components_page(),
         ),
         valuation=base.valuation,
         brand="reserving-studio",
-        description="Actuarial analytics · synthetic reference",
+        description="Actuarial analytics",
     )
 
 
@@ -395,7 +445,7 @@ def build_calculation(*, calculate=calculate_sensitivity):
     """Bind an ordinary numerical function; initial evidence never invokes it."""
     return Calculation(
         "reference-sensitivity",
-        "Synthetic ultimate sensitivity",
+        "Ultimate selection example",
         inputs=(
             NumberInput(
                 "ultimate_multiplier",
@@ -407,9 +457,9 @@ def build_calculation(*, calculate=calculate_sensitivity):
         ),
         calculate=calculate,
         initial_context=calculate_sensitivity({"ultimate_multiplier": 1.0}),
-        page_id="results",
-        position="after",
-        description="Synthetic sensitivity only. Edit the multiplier, then Calculate to approve loss ultimates for all analytical pages. Display choices do not run the calculation.",
+        page_id="components",
+        position="before",
+        description="Set the multiplier, then Calculate to apply selected loss ultimates across all analytical pages. Display choices do not run the calculation.",
     )
 
 

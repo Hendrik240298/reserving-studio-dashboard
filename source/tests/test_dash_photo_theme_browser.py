@@ -238,7 +238,7 @@ def test_inline_controlbar_segmented_choices_keyboard_and_wrap(width):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         negative = section.locator(".da-negative")
         expect(negative).to_have_text("(1,200)")
-        assert style(negative, "color")["color"] == "rgb(153, 83, 79)"
+        assert style(negative, "color")["color"] == "rgb(38, 38, 38)"
         for control in section.locator(".da-control").all():
             box = control.bounding_box()
             assert box["x"] >= 0 and box["x"] + box["width"] <= width

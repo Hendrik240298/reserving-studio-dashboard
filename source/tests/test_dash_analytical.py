@@ -420,17 +420,15 @@ def test_hostile_labels_stay_native_text_and_plotly_labels_are_escaped():
 
 
 def test_real_preparation_function_and_two_standard_views_use_create_app_http_callbacks():
-    from dash._utils import stringify_id
-    from dash_dashboard.aio import ViewAIO
     from dash_examples.reference_data import prepare_incurred_tracker
     from dashboard.calendar_data import prepare_calendar_data
-    from test_dash_aio import post_navigation, post_render
+    from test_dash_aio import post_render, render_packet
     from test_dash_app import find_component
 
     base = prepare_calendar_data()
     context = {"rows": [dict(row) for row in base.rows]}
     original = deepcopy((base, context))
-    choices = {"uwy": "2026", "view": "EUR Absolute", "alpha": "90%"}
+    choices = {"uwy": "2026", "view": "EUR Absolute", "alpha": "±12%"}
     direct = prepare_incurred_tracker(choices, context, base=base)
     assert direct.series[-1].values == base.histories["incurred"].cumulative[-1]
     assert direct.series[-1].primary_value == base.rows[-1]["incurred"]
@@ -445,7 +443,7 @@ def test_real_preparation_function_and_two_standard_views_use_create_app_http_ca
 
     controls = [
         dd.Choice("view", "View", ["Relative", "EUR Absolute"], "Relative"),
-        dd.Choice("alpha", "Spread", ["90%", "95%"], "90%"),
+        dd.Choice("alpha", "Spread", ["±12%", "±16%"], "±12%"),
     ]
     first, second = [
         dd.development_tracker(
@@ -484,31 +482,14 @@ def test_real_preparation_function_and_two_standard_views_use_create_app_http_ca
         response = post_render(
             app,
             view,
-            values=(year, mode, "90%"),
+            values=(year, mode, "±12%"),
             keys=("uwy", "view", "alpha"),
             context=store,
         )
         assert response.status_code == 200, response.text
-        payload = response.get_json()["response"]
-        assert payload[stringify_id(ViewAIO.ids.error(view.id))]["children"] == ""
-        assert stringify_id(ViewAIO.ids.body(view.id)) in payload
-        other = second if view is first else first
-        assert stringify_id(ViewAIO.ids.body(other.id)) not in payload
-        assert calls[-1] == (view.id, {"uwy": year, "view": mode, "alpha": "90%"})
-    navigation = post_navigation(
-        app,
-        first,
-        clicked="2025",
-        years=("2026", "2025"),
-        counts=(0, 1),
-        current="2026",
-    )
-    assert navigation.status_code == 200
-    assert (
-        navigation.get_json()["response"][
-            stringify_id(ViewAIO.ids.control(first.id, "uwy"))
-        ]["value"]
-        == "2025"
-    )
-    assert len(calls) == 3, "navigation chooses display state, not model execution"
+        payload = render_packet(response, view)
+        assert payload["error"] == ""
+        assert payload["body"]
+        assert calls[-1] == (view.id, {"uwy": year, "view": mode, "alpha": "±12%"})
+    assert len(calls) == 3
     assert (base, context) == original

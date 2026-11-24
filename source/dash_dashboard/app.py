@@ -191,7 +191,7 @@ def create_app(dashboard, *, calculation=None):
                             className="da-calculation-inputs",
                         ),
                         html.Div(
-                            "Initial prepared result",
+                            "",
                             id="da-calculation-status",
                             role="status",
                         ),

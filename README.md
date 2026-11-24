@@ -16,7 +16,7 @@ Open http://127.0.0.1:8050. Keep the process running; Ctrl+C stops it. Importing
 
 Editable installation uses the current source files; restart the application and reload the browser after changes. Rerun the install command when dependencies change. Container and host installations are separate even when they share the source directory; a successful container installation does not install the package for the host interpreter. Keep their virtual environments separate.
 
-The reference navigation is Details, Triangle Data, Triangle Analysis, Emergence Patterns, Reserving Results, Actual vs Expected, Incurred Tracker and Premium Tracker. Results is table-first; its explicit calculation form follows the evidence, while portfolio totals appear on Details. Data is deterministic and synthetic. The calculation is an explicitly labelled ultimate-sensitivity illustration; actual-versus-expected uses a declared previous-quarter carry-forward baseline.
+The reference navigation is Details, Triangle Data, Triangle Analysis, Emergence Patterns, Reserving Results, Actual vs Expected, Incurred Tracker, Premium Tracker and Components. Results shows the filterable results grid; portfolio totals appear on Details. Components shows reusable blocks and houses the explicit ultimate-selection example. The bundled data is deterministic and synthetic: the example applies an ultimate multiplier, actual-versus-expected uses the previous observed quarterly increment as its expectation, and relative tracker bands are fixed reference spreads rather than fitted probability coverage. See the data policy before substituting a numerical backend.
 
 ## Read next
 

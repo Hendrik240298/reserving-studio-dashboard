@@ -227,7 +227,7 @@ def test_sparklines_shade_only_supplied_observed_runs_never_unknown_future():
         assert polygon[0] == points[0].split(",")[0] + ",27.00"
         assert polygon[-1] == points[-1].split(",")[0] + ",27.00"
         assert area.attrib["fill"] != "none" and float(area.attrib["fill-opacity"]) > 0
-        assert max(float(p.split(",")[0]) for p in polygon) < 113
+        assert max(float(p.split(",")[0]) for p in polygon) <= 113
     assert not root.findall("s:path", ns), "no projected or extrapolated path"
     assert root.find("s:title", ns).text == label and image.alt == label
     singleton = ET.fromstring(

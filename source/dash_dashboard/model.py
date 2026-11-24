@@ -35,6 +35,9 @@ class TableSurface:
     triangular: bool = False
     amount_scale: float = 1.0
     amount_unit: str = ""
+    color_scale: str | None = dataclass_field(default=None, kw_only=True)
+    number_decimals: int | None = dataclass_field(default=None, kw_only=True)
+    unavailable_cells: tuple[tuple[str, str], ...] = dataclass_field(default=(), kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -219,6 +222,15 @@ def validate_evidence(block, path="block", seen=None):
     elif isinstance(block, TableSurface):
         if type(block.triangular) is not bool or type(block.amount_unit) is not str:
             raise ValueError(f"{path}: invalid table geometry/unit")
+        if block.number_decimals is not None and (
+            type(block.number_decimals) is not int or not 0 <= block.number_decimals <= 15
+        ):
+            raise ValueError(f"{path}: number_decimals must be None or an integer from 0 to 15")
+        if block.color_scale is not None:
+            if type(block.color_scale) is not str or block.color_scale != "column":
+                raise ValueError(f"{path}: color_scale must be None or column")
+            if not block.triangular:
+                raise ValueError(f"{path}: color_scale requires a triangle")
         if (
             type(block.amount_scale) not in (int, float)
             or not math.isfinite(block.amount_scale)
@@ -245,6 +257,25 @@ def validate_evidence(block, path="block", seen=None):
 
         import pandas as pd
 
+        unavailable = block.unavailable_cells
+        if type(unavailable) is not tuple or any(
+            type(cell) is not tuple or len(cell) != 2 or any(type(k) is not str for k in cell)
+            for cell in unavailable
+        ):
+            raise ValueError(f"{path}: unavailable_cells must be a tuple of (UWY, age) string pairs")
+        if unavailable and not block.triangular:
+            raise ValueError(f"{path}: unavailable_cells requires a triangle")
+        if len(set(unavailable)) != len(unavailable):
+            raise ValueError(f"{path}: unavailable_cells must be unique")
+        rows_by_year = {str(row[keys[0]]): row for row in block.table.rows} if unavailable else {}
+        numeric_keys = {c.key for c in block.table.columns[1:] if c.value_format != "text"}
+        for year, age in unavailable:
+            if year not in rows_by_year or age not in numeric_keys:
+                raise ValueError(f"{path}: unavailable_cells must name existing numeric triangle cells")
+            value = rows_by_year[year].get(age)
+            if not (value is None or value is pd.NA or (isinstance(value, (float, Decimal)) and math.isnan(value))):
+                raise ValueError(f"{path}: unavailable_cells must contain missing values")
+
         for row in block.table.rows:
             missing = False
             for column in block.table.columns:
@@ -255,7 +286,10 @@ def validate_evidence(block, path="block", seen=None):
                         or value is pd.NA
                         or (isinstance(value, (float, Decimal)) and math.isnan(value))
                     ):
-                        missing = True
+                        if (str(row[keys[0]]), column.key) not in unavailable:
+                            missing = True
+                        elif missing:
+                            raise ValueError(f"{path}: future cells must form a trailing region")
                     elif missing:
                         raise ValueError(
                             f"{path}: future cells must form a trailing region"

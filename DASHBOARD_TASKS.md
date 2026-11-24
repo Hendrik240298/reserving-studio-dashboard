@@ -5,7 +5,7 @@
 - Dashboard/Page/View composition with framework-owned AIO callback wiring.
 - Data-fed `development_tracker()` and readable `triangle()` helper.
 - Custom Plotly figures with explicit dashboard/preserve styling policies.
-- Eight-page reference in reference navigation order: Details, Triangle Data, Triangle Analysis, Emergence Patterns, Reserving Results, Actual vs Expected, Incurred Tracker, Premium Tracker.
+- Eight analytical pages and a Components gallery. Results shows the native records grid without a calculation form.
 - Explicit calculation, approved revisions, last-good retention and session isolation.
 - Responsive shared layouts, comparative UWY navigation, native tables and keyboard focus.
 - Deterministic neutral synthetic fixture and public loader-validation support.
@@ -14,7 +14,38 @@
 
 Current test results, package checks and source-review evidence belong in ignored `build/verification/`. Unit, HTTP and real-browser gates are distinct. Personal design approval is not inferred from test success.
 
+## Next milestone — quarterly Reserving Studio pilot
+
+- [ ] **P0: Commit the Dashboard baseline.** Verify the current wheel and rerun browser checks for delayed and out-of-order tracker responses before committing the baseline.
+- [ ] **P1: Make a small, separate cleanup commit.** Start with the standalone static overview demo (no in-tree caller or installed entry point found). Keep the shared preparation, supported Dash examples, and separate offline paths; retire more only after checking their consumers.
+- [ ] **P1: Build a read-only quarterly pilot in Reserving Studio.** Bind the existing backend to Dashboard providers for Data, Chainladder and Results on the quarterly sample. Compare initial results with the old GUI. Keep numerical code in the backend and do not add a separate service.
+- [ ] **P1: Prove one end-to-end exclusion.** Exclude the same factor cell in both GUIs on identical data and assumptions; compare selected factors, ultimates and IBNR. Display-only choices must not trigger a fit, and a failed fit must retain the last good results.
+- [ ] **P2: Establish cutover parity.** Verify tail and BF editing, per-UWY selection, rapid-drop batching, session restore, Windows responsiveness, and revision-safe **Finalize & Continue** back to Python. Keep the existing GUI until this passes.
+
 ## Open refinements
+
+### Current reference — tab-by-tab feedback
+
+- [x] Tighten shared gaps from the page description to the first block and between adjacent blocks. Remove routine result badges without removing revision tracking or calculation feedback.
+- [x] Show one visible title and neutral bordered cells in each triangle; retain display controls, units and missingness.
+- [x] Move the calculation example to Components, alongside metrics, text and labelled-value cards. Preserve Results sorting, filtering and resizing.
+- [x] P1: Keep the chart visible on UWY switches. Update the mounted plot, summary and highlight without resending unchanged navigator rows; verify delayed updates in both reference trackers.
+- [ ] Visual follow-up on the revised reference. Review screenshots and browser tests in `build/verification/dashboard-feedback/`.
+
+### Analytical polish 0.3.2 — earlier evidence, superseded by current reference above
+
+- [x] P1: Details assumption card spans the workspace like Snapshot context; shared card API documented.
+- [x] P1: Segmented switches use complete charcoal selection and neutral hover with working keyboard focus; no native blue/inset fill.
+- [x] P1: Triangle Data and Triangle Analysis retain rounded evidence cards; both use column-relative colour. Analysis is a chronological factor table with raw values and missingness preserved.
+- [x] P1: Results columns fill available width while keeping sorting/filtering/resizing; ultimate selection is above the evidence.
+- [x] P1: Actual vs Expected removes unused empty-header/result spacing before the metrics.
+- [x] P1: Absolute incurred and premium trackers omit relative reference/spread evidence.
+- [x] P1: Thin navigator mini-histories use observed width, preserve internal gaps and show exact accessible amounts; navigation arrow is centred.
+- [x] P1: Primary UI uses final-result labels without repetitive synthetic/demo/baseline wording; fixture and calculation limitations remain accurately documented.
+- [x] Verification: 352 Dash and 281 Panel/static tests passed without failures/skips; real-browser interaction/geometry at four supported widths, screenshot inspection and wheel/source/install checks passed. The final strengthened reference selection also passed all 12 tests. Plotly scattermapbox deprecation warnings remain nonblocking.
+- [ ] User visual approval. The final independent review was interrupted and is not counted as completed; parent browser, source and package acceptance remains recorded separately.
+
+Earlier evidence directory: `build/verification/analytical-polish/`. See `current-verification.json`, `dash-tests.xml`, `panel-static-tests.xml`, `reference-final.xml`, `package-verification.json` and the `all-pages/` screenshots. Agent-owned installation only; no host environment mutation, publishing or Git commit is claimed.
 
 ### Reference composition 0.3.1 — implemented; user visual approval pending
 

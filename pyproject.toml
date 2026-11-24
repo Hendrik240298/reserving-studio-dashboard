@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "actuarial-dash-blocks"
-version = "0.3.1"
+version = "0.3.2"
 description = "Opinionated analytical building blocks and AIO views for Dash"
 requires-python = ">=3.12"
 dependencies = [

@@ -52,7 +52,10 @@ def test_premium_tracker_supplies_selected_ultimate_and_two_normalized_histories
                 assert history[j] == (
                     None if amount is None else amount / row["ultimate_" + metric]
                 )
-    assert data.reference[-1] is None
+    if view == "EUR Absolute":
+        assert not data.reference
+    else:
+        assert data.reference[-1] is None
     assert prepare({**choices, "uwy": "2018"}, context, base=base) == data
     assert (
         prepare(choices, calculate_sensitivity({"ultimate_multiplier": 1.0}), base=base)
@@ -143,7 +146,7 @@ def test_actual_vs_expected_uses_last_two_masked_increments_and_one_eur_axis():
     ]
     assert (
         metrics.metrics[0].detail
-        == f"{data['delta_ratio']:+.1%} versus carry-forward baseline"
+        == f"{data['delta_ratio']:+.1%} versus expected"
     )
     figure = chart.figure
     assert chart.style_policy == "preserve"
@@ -172,22 +175,21 @@ def test_actual_vs_expected_uses_last_two_masked_increments_and_one_eur_axis():
 
 
 def test_primary_reference_exposes_eight_pages_with_real_http_evidence_and_compact_choices():
-    from dash._utils import stringify_id
+
     from dash_dashboard import KeyValueList, TextBlock, View
-    from dash_dashboard.aio import ViewAIO
     from dash_examples.reference import (
         build_calculation,
         build_dashboard,
         create_demo_app,
     )
-    from test_dash_aio import post_render
+    from test_dash_aio import post_render, render_packet
     from test_dash_reference import _components
 
     dashboard = build_dashboard()
     pages = {page.id: page for page in dashboard.pages}
-    assert len(pages) == 8
+    assert len(pages) == 9
     assert dashboard.pages[0].id == "details"
-    assert dashboard.description == "Actuarial analytics · synthetic reference"
+    assert dashboard.description == "Actuarial analytics"
     assert set(pages) == {
         "tracker",
         "details",
@@ -197,6 +199,7 @@ def test_primary_reference_exposes_eight_pages_with_real_http_evidence_and_compa
         "results",
         "actual-vs-expected",
         "premium-tracker",
+        "components",
     }
     details = pages["details"]
     assert isinstance(details.blocks[0], KeyValueList)
@@ -207,11 +210,11 @@ def test_primary_reference_exposes_eight_pages_with_real_http_evidence_and_compa
         if isinstance(block, TextBlock)
         for p in block.paragraphs
     )
-    assert "carry-forward" in details_text
-    assert "not fitted" in details_text
+    assert "previous observed quarter carried forward" in details_text
+    assert "not probability coverage" in details_text
     assert len(pages["results"].blocks) == 1
     assert (
-        "Observed quarter versus previous-quarter carry-forward baseline."
+        "Compare quarterly incurred with the previous-quarter expectation."
         == pages["actual-vs-expected"].description
     )
     assert "all analytical pages" in build_calculation().description
@@ -266,9 +269,9 @@ def test_primary_reference_exposes_eight_pages_with_real_http_evidence_and_compa
             context=store,
         )
         assert result.status_code == 200, result.text
-        payload = result.get_json()["response"]
-        assert payload[stringify_id(ViewAIO.ids.error(view.id))]["children"] == ""
-        body = payload[stringify_id(ViewAIO.ids.body(view.id))]["children"]
+        payload = render_packet(result, view)
+        assert payload["error"] == ""
+        body = payload["body"]
         assert body
         if key == "triangle-data":
             assert "EUR m" in result.text

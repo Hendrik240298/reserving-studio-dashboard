@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 def register_view_callbacks(app, views):
     """Register reusable callbacks against this app's own immutable definitions."""
     from .model import validate_choices, validate_context
-    from .rendering import render_result
+    from .rendering import render_result, tracker_update
 
     registry = {}
     for view in views:
@@ -22,21 +22,54 @@ def register_view_callbacks(app, views):
         registry[view.id] = view
     ids = ViewAIO.ids
 
-    @app.callback(
-        Output(ids.body(MATCH), "children"),
-        Output(ids.error(MATCH), "children"),
+    # A browser-issued request number identifies the latest inputs even when
+    # the same selection is revisited. The server only prepares a response.
+    app.clientside_callback(
+        "function(values, context, prior) { return (prior || 0) + 1; }",
+        Output(ids.request(MATCH), "data"),
         Input(ids.control(MATCH, ALL), "value"),
         Input("dashboard-context", "data"),
+        State(ids.request(MATCH), "data"),
+    )
+    app.clientside_callback(
+        """function(result, latest, mounted) {
+            const {no_update, set_props} = window.dash_clientside;
+            if (!result || result.request !== latest) {
+                return [no_update, no_update, no_update];
+            }
+            if (result.updates) {
+                if (result.signature !== mounted) return [no_update, no_update, no_update];
+                for (const [target, props] of result.updates) set_props(target, props);
+                return [no_update, '', no_update];
+            }
+            return [result.body ?? no_update, result.error, result.signature ?? no_update];
+        }""",
+        Output(ids.body(MATCH), "children"),
+        Output(ids.error(MATCH), "children"),
+        Output(ids.body(MATCH), "data-tracker-render"),
+        Input(ids.response(MATCH), "data"),
+        State(ids.request(MATCH), "data"),
+        State(ids.body(MATCH), "data-tracker-render"),
+        prevent_initial_call=True,
+    )
+
+    @app.callback(
+        Output(ids.response(MATCH), "data"),
+        Input(ids.request(MATCH), "data"),
+        State(ids.control(MATCH, ALL), "value"),
+        State("dashboard-context", "data"),
         State(ids.control(MATCH, ALL), "id"),
         State(ids.root(MATCH), "id"),
+        State(ids.body(MATCH), "data-tracker-render"),
     )
-    def render_view(values, context, control_ids, root_id):
+    def render_view(request, values, context, control_ids, root_id, previous_tracker):
+        if request is None:
+            return no_update
         try:
             block = registry[root_id["aio_id"]]
-            if root_id != ids.root(block.id) or ctx.outputs_list != [
-                {"id": ids.body(block.id), "property": "children"},
-                {"id": ids.error(block.id), "property": "children"},
-            ]:
+            if root_id != ids.root(block.id) or ctx.outputs_list != {
+                "id": ids.response(block.id), "property": "data",
+            }:
                 raise ValueError("Invalid view identity")
             if len(control_ids) != len(block.controls) or len(values) != len(
                 control_ids
@@ -58,72 +91,48 @@ def register_view_callbacks(app, views):
             result = block.provider(choices, approved)
             body = render_result(result, block, choices)
             revision_loader = getattr(app, "_da_revision_loader", None)
-            if revision_loader:
-                revision = revision_loader(context)
-                body = html.Div(
-                    [
-                        html.Small(
-                            f"Approved result · {revision}"
-                            if revision
-                            else "Prepared baseline",
-                            className="da-view-revision",
-                        ),
-                        body,
-                    ],
-                    className="da-result",
-                    **{"data-result-revision": str(revision)},
+            revision = str(revision_loader(context)) if revision_loader else None
+            if result.rows and len(result.blocks) == 1:
+                updates, signature = tracker_update(
+                    body, previous_tracker, revision is not None
                 )
-            return body, ""
+                if updates:
+                    if revision is not None:
+                        updates.append((ids.result(block.id), {"data-result-revision": revision}))
+                    return {"request": request, "updates": updates, "signature": signature, "error": ""}
+            else:
+                signature = ""
+            if revision is not None:
+                body = html.Div(
+                    body,
+                    id=ids.result(block.id),
+                    className="da-result",
+                    **{"data-result-revision": revision},
+                )
+            return {"request": request, "body": body, "signature": signature, "error": ""}
         except Exception:
             logger.exception("Analytical view update failed")
-            return no_update, "Unable to update this view. Please try again."
+            return {"request": request, "error": "Unable to update this view. Please try again."}
 
-    @app.callback(
+    # Selecting a year is local UI state, like the dropdown. A server reply
+    # from a past row click must never become a new selection intent.
+    app.clientside_callback(
+        """function(clicks, rows, current, options) {
+            const {callback_context, no_update} = window.dash_clientside;
+            const row = callback_context.triggered_id;
+            if (!row || row.part !== 'row' || row.uwy === current) return no_update;
+            const index = rows.findIndex(id => id.uwy === row.uwy && id.aio_id === row.aio_id);
+            if (!Number.isInteger(clicks[index]) || clicks[index] <= 0) return no_update;
+            return options.some(option => (option.value ?? option) === row.uwy)
+                ? row.uwy : no_update;
+        }""",
         Output(ids.control(MATCH, "uwy"), "value"),
         Input(ids.row(MATCH, ALL), "n_clicks"),
         State(ids.row(MATCH, ALL), "id"),
-        State(ids.root(MATCH), "id"),
         State(ids.control(MATCH, "uwy"), "value"),
+        State(ids.control(MATCH, "uwy"), "options"),
         prevent_initial_call=True,
     )
-    def navigate_year(clicks, row_ids, root_id, current):
-        triggered = ctx.triggered_id
-        if triggered is None:
-            return no_update
-        try:
-            block = registry[root_id["aio_id"]]
-            if root_id != ids.root(block.id) or ctx.outputs_list != {
-                "id": ids.control(block.id, "uwy"),
-                "property": "value",
-            }:
-                raise ValueError("Invalid view identity")
-            control = next(choice for choice in block.controls if choice.key == "uwy")
-            year = triggered["uwy"]
-            if (
-                type(year) is not str
-                or year not in control.options
-                or triggered != ids.row(block.id, year)
-            ):
-                raise ValueError("Invalid navigator year")
-            if len(clicks) != len(row_ids):
-                raise ValueError("Invalid navigator count")
-            rows = {}
-            for row_id, count in zip(row_ids, clicks, strict=True):
-                row_year = row_id["uwy"]
-                if (
-                    row_id != ids.row(block.id, row_year)
-                    or row_year not in control.options
-                    or row_year in rows
-                ):
-                    raise ValueError("Invalid navigator identity")
-                rows[row_year] = count
-            count = rows[year]
-            if type(count) is not int or count <= 0 or year == current:
-                return no_update
-            return year
-        except (KeyError, TypeError, ValueError, StopIteration):
-            logger.exception("Analytical view navigation rejected")
-            return no_update
 
 
 class ViewAIO(html.Section):
@@ -150,6 +159,22 @@ class ViewAIO(html.Section):
         @staticmethod
         def error(aio_id):
             return {"component": "AnalyticalView", "aio_id": aio_id, "part": "error"}
+
+        @staticmethod
+        def request(aio_id):
+            return {"component": "AnalyticalView", "aio_id": aio_id, "part": "request"}
+
+        @staticmethod
+        def response(aio_id):
+            return {"component": "AnalyticalView", "aio_id": aio_id, "part": "response"}
+
+        @staticmethod
+        def result(aio_id):
+            return {"component": "AnalyticalView", "aio_id": aio_id, "part": "result"}
+
+        @staticmethod
+        def summary(aio_id):
+            return {"component": "AnalyticalView", "aio_id": aio_id, "part": "summary"}
 
         @staticmethod
         def row(aio_id, uwy):
@@ -228,6 +253,15 @@ class ViewAIO(html.Section):
                     className="da-control",
                 )
             )
+        body = html.Div(
+            id=self.ids.body(block.id),
+            className="da-view-body",
+            **{"data-tracker-render": ""},
+        )
+        # Track server work for ordinary views, but keep tracker evidence visible.
+        response = dcc.Store(id=self.ids.response(block.id))
+        tracker_controls = any(choice.key == "uwy" for choice in block.controls)
+        evidence = [body, response] if tracker_controls else [dcc.Loading([body, response])]
         super().__init__(
             [
                 html.Header(
@@ -237,9 +271,8 @@ class ViewAIO(html.Section):
                 html.Div(
                     id=self.ids.error(block.id), role="alert", className="da-view-error"
                 ),
-                dcc.Loading(
-                    html.Div(id=self.ids.body(block.id), className="da-view-body")
-                ),
+                dcc.Store(id=self.ids.request(block.id)),
+                *evidence,
             ],
             id=self.ids.root(block.id),
             className="da-card da-view",
