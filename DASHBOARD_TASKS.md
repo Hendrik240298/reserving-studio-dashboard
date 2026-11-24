@@ -16,8 +16,8 @@ Current test results, package checks and source-review evidence belong in ignore
 
 ## Next milestone — quarterly Reserving Studio pilot
 
-- [ ] **P0: Commit the Dashboard baseline.** Verify the current wheel and rerun browser checks for delayed and out-of-order tracker responses before committing the baseline.
-- [ ] **P1: Make a small, separate cleanup commit.** Start with the standalone static overview demo (no in-tree caller or installed entry point found). Keep the shared preparation, supported Dash examples, and separate offline paths; retire more only after checking their consumers.
+- [x] **P0: Commit the Dashboard baseline.** `45d3ee6` passed 356 Dash tests, independent review of delayed and out-of-order tracker interactions, and installed-wheel checks.
+- [x] **P1: Remove the unused standalone static overview demo.** Kept shared preparation, the Dash examples and both offline paths. The targeted checks passed: 51 Panel/static tests and 28 Dash example/preparation tests. Retire additional examples only after checking their consumers.
 - [ ] **P1: Build a read-only quarterly pilot in Reserving Studio.** Bind the existing backend to Dashboard providers for Data, Chainladder and Results on the quarterly sample. Compare initial results with the old GUI. Keep numerical code in the backend and do not add a separate service.
 - [ ] **P1: Prove one end-to-end exclusion.** Exclude the same factor cell in both GUIs on identical data and assumptions; compare selected factors, ultimates and IBNR. Display-only choices must not trigger a fit, and a failed fit must retain the last good results.
 - [ ] **P2: Establish cutover parity.** Verify tail and BF editing, per-UWY selection, rapid-drop batching, session restore, Windows responsiveness, and revision-safe **Finalize & Continue** back to Python. Keep the existing GUI until this passes.
