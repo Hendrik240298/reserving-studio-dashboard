@@ -77,4 +77,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" distributions/*.whl distributions/*.tar.gz \
             --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Reserving Studio Dashboard $GITHUB_REF_NAME" --notes-from-tag
+            --title "Reserving Studio Dashboard $GITHUB_REF_NAME" --generate-notes
