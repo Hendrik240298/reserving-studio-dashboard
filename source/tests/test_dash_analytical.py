@@ -3,8 +3,9 @@
 from copy import deepcopy
 from dataclasses import replace
 
-import dash_dashboard as dd
 import pytest
+
+import reserving_studio_dashboard as dd
 
 
 def test_ordinary_data_provider_builds_a_tracker_without_frontend_bookkeeping():
@@ -65,7 +66,7 @@ def test_ordinary_data_provider_builds_a_tracker_without_frontend_bookkeeping():
         trace = plot.figure.data[result.trace_indices[year]]
         assert list(trace.y) == expected and list(trace.x) == [3, 6, 9]
         assert trace.showlegend is False and trace.connectgaps is False
-    from dash_dashboard.rendering import styled_figure
+    from reserving_studio_dashboard.rendering import styled_figure
 
     styled = styled_figure(
         plot.figure, "loss", selected="older", trace_indices=result.trace_indices
@@ -338,8 +339,8 @@ def test_absolute_band_width_overflow_is_rejected():
 
 def test_triangle_is_a_readable_existing_surface_without_mutating_raw_amounts():
     assert hasattr(dd, "triangle"), "triangle convenience wrapper is missing"
-    from dash_dashboard.model import validate_evidence
-    from dash_dashboard.rendering import render_block
+    from reserving_studio_dashboard.model import validate_evidence
+    from reserving_studio_dashboard.rendering import render_block
     from test_dash_aio import components
 
     table = dd.DataTable(
@@ -379,7 +380,8 @@ def test_hostile_labels_stay_native_text_and_plotly_labels_are_escaped():
     from html import escape
 
     from dash import html
-    from dash_dashboard.rendering import render_result
+
+    from reserving_studio_dashboard.rendering import render_result
     from test_dash_aio import components
 
     hostile = '<img src=x onerror="alert(1)"> & <b>not markup</b>'
@@ -420,8 +422,10 @@ def test_hostile_labels_stay_native_text_and_plotly_labels_are_escaped():
 
 
 def test_real_preparation_function_and_two_standard_views_use_create_app_http_callbacks():
-    from dash_examples.reference_data import prepare_incurred_tracker
-    from dashboard.calendar_data import prepare_calendar_data
+    from reserving_studio_dashboard.examples.calendar_data import prepare_calendar_data
+    from reserving_studio_dashboard.examples.reference_data import (
+        prepare_incurred_tracker,
+    )
     from test_dash_aio import post_render, render_packet
     from test_dash_app import find_component
 

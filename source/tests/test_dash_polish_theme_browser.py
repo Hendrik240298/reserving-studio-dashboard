@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
+
 from test_dash_browser import browser, navigate
 
 EVIDENCE = Path.cwd() / "build/verification/polish-theme"
@@ -28,7 +29,7 @@ def styles(locator, *names):
 
 @pytest.mark.parametrize("width,height", SIZES)
 def test_details_prose_card_fills_workspace_with_bounded_reading_lines(width, height):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (width, height)) as (page, *_):
         section = navigate(page, "Details")
@@ -67,7 +68,7 @@ def assert_segment_surface(group):
 
 @pytest.mark.parametrize("width,height", SIZES)
 def test_segmented_options_have_contiguous_neutral_click_and_keyboard_states(width, height):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (width, height)) as (page, *_):
         destinations = page.locator(".da-nav-link").all_text_contents()
@@ -111,7 +112,7 @@ def test_segmented_options_have_contiguous_neutral_click_and_keyboard_states(wid
 
 @pytest.mark.parametrize("width,height", SIZES)
 def test_tables_keep_rounded_outer_evidence_cards(width, height):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (width, height)) as (page, *_):
         for destination in ("Triangle Data", "Reserving Results"):
@@ -142,7 +143,7 @@ def test_tables_keep_rounded_outer_evidence_cards(width, height):
 
 @pytest.mark.parametrize("width,height", SIZES)
 def test_control_free_metric_results_are_compact_and_preserve_revision_metadata(width, height):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (width, height)) as (page, *_):
         section = navigate(page, "Actual vs Expected")
@@ -165,7 +166,7 @@ def test_control_free_metric_results_are_compact_and_preserve_revision_metadata(
 
 @pytest.mark.parametrize("width,height", SIZES)
 def test_navigation_handle_centers_arrow_and_preserves_focus_target(width, height):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (width, height)) as (page, *_):
         toggle = page.locator(".da-sidebar-toggle")

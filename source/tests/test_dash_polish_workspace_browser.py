@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
+
 from test_dash_browser import browser, choose, navigate
 from test_dash_photo_workspace_browser import settled
 
@@ -13,8 +14,8 @@ EVIDENCE = Path.cwd() / "build/verification/analytical-polish/browser"
 
 @pytest.mark.parametrize("width,height", [(600, 1080), (1920, 1080), (2560, 1440), (3840, 2160)])
 def test_results_fill_workspace_and_absolute_trackers_omit_relative_overlays(width, height):
-    from dash_examples.reference import create_demo_app
-    from dash_examples.studio import calculate_sensitivity
+    from reserving_studio_dashboard.examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.sensitivity import calculate_sensitivity
 
     calls = []
 

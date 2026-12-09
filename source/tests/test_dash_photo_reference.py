@@ -4,8 +4,9 @@ from copy import deepcopy
 from math import isfinite
 
 import pytest
-from dash_examples.studio import calculate_sensitivity
-from dashboard.calendar_data import prepare_calendar_data
+
+from reserving_studio_dashboard.examples.calendar_data import prepare_calendar_data
+from reserving_studio_dashboard.examples.sensitivity import calculate_sensitivity
 
 
 @pytest.mark.parametrize("measure", ["GWP", "GEP"])
@@ -13,7 +14,7 @@ from dashboard.calendar_data import prepare_calendar_data
 def test_premium_tracker_supplies_selected_ultimate_and_two_normalized_histories(
     measure, view
 ):
-    from dash_examples import reference_data
+    from reserving_studio_dashboard.examples import reference_data
 
     prepare = getattr(reference_data, "prepare_premium_tracker", None)
     assert callable(prepare), "Premium tracker needs an ordinary data provider"
@@ -70,8 +71,8 @@ def test_premium_tracker_supplies_selected_ultimate_and_two_normalized_histories
 def test_triangle_provider_preserves_raw_calendar_and_declares_display_scaling(
     measure, view
 ):
-    from dash_dashboard import TableSurface
-    from dash_examples import reference, reference_data
+    from reserving_studio_dashboard import TableSurface
+    from reserving_studio_dashboard.examples import reference, reference_data
 
     prepare = getattr(reference_data, "prepare_triangle_data", None)
     provider = getattr(reference, "triangle_view", None)
@@ -111,7 +112,7 @@ def test_triangle_provider_preserves_raw_calendar_and_declares_display_scaling(
 
 
 def test_actual_vs_expected_uses_last_two_masked_increments_and_one_eur_axis():
-    from dash_examples import reference, reference_data
+    from reserving_studio_dashboard.examples import reference, reference_data
 
     prepare = getattr(reference_data, "prepare_actual_vs_expected", None)
     provider = getattr(reference, "actual_vs_expected_view", None)
@@ -176,8 +177,8 @@ def test_actual_vs_expected_uses_last_two_masked_increments_and_one_eur_axis():
 
 def test_primary_reference_exposes_eight_pages_with_real_http_evidence_and_compact_choices():
 
-    from dash_dashboard import KeyValueList, TextBlock, View
-    from dash_examples.reference import (
+    from reserving_studio_dashboard import KeyValueList, TextBlock, View
+    from reserving_studio_dashboard.examples.reference import (
         build_calculation,
         build_dashboard,
         create_demo_app,

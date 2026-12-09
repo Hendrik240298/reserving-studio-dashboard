@@ -2,15 +2,13 @@
 
 from pathlib import Path
 
-from dashboard.calendar_data import prepare_calendar_data
-from examples.compare_static_dashboards import demo_data
+from reserving_studio_dashboard.examples.calendar_data import prepare_calendar_data
 
 ROOT = Path(__file__).parents[2]
 
 
-def test_both_demo_generations_have_a_neutral_synthetic_identity():
+def test_reference_fixture_has_a_neutral_synthetic_identity():
     assert prepare_calendar_data().segment == "Synthetic Motor Portfolio"
-    assert demo_data().segment == "Synthetic Motor Portfolio"
 
 
 def test_distribution_contains_only_toolkit_and_example_packages():

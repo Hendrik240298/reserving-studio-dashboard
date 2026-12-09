@@ -7,7 +7,8 @@ from xml.etree import ElementTree
 import pandas as pd
 import plotly.graph_objects as go
 import pytest
-from dash_dashboard import (
+
+from reserving_studio_dashboard import (
     Choice,
     Dashboard,
     Page,
@@ -19,7 +20,7 @@ from dash_dashboard import (
     create_app,
     development_tracker,
 )
-from dash_dashboard.rendering import styled_figure
+from reserving_studio_dashboard.rendering import styled_figure
 from test_dash_aio import post_render, render_packet
 from test_dash_app import find_component
 from test_dash_refinement import nodes

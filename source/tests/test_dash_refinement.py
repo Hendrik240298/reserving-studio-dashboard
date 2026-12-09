@@ -4,7 +4,8 @@ import json
 from dataclasses import replace
 
 import pytest
-from dash_dashboard import (
+
+from reserving_studio_dashboard import (
     Calculation,
     Dashboard,
     NumberInput,
@@ -69,8 +70,9 @@ def test_calculation_can_belong_to_one_page_without_duplicating_controls():
 
 def test_custom_figure_policy_preserves_author_semantics_without_mutating_source():
     import plotly.graph_objects as go
-    from dash_dashboard import PlotlyFigure
-    from dash_dashboard.rendering import render_block
+
+    from reserving_studio_dashboard import PlotlyFigure
+    from reserving_studio_dashboard.rendering import render_block
 
     source = go.Figure(
         go.Scatter(x=[0, 1], y=[0, None], line={"color": "#b91c1c", "dash": "dash"})
@@ -107,7 +109,7 @@ def test_custom_figure_policy_preserves_author_semantics_without_mutating_source
 
 
 def test_view_identifies_its_approved_result_revision_over_real_http():
-    from dash_dashboard import View, ViewResult
+    from reserving_studio_dashboard import View, ViewResult
     from test_dash_app import find_component
     from test_dash_review_regressions import render_view
 
@@ -152,7 +154,11 @@ def test_view_identifies_its_approved_result_revision_over_real_http():
 
 
 def test_standard_tracker_keeps_explicit_development_units():
-    from dash_dashboard import TrackerData, TrackerSeries, development_tracker
+    from reserving_studio_dashboard import (
+        TrackerData,
+        TrackerSeries,
+        development_tracker,
+    )
 
     data = TrackerData(
         (3, 6),

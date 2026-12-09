@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
+
 from test_dash_browser import browser, navigate
 
 EVIDENCE = Path.cwd() / "build/verification/reference-fidelity/browser"
@@ -14,7 +15,7 @@ EVIDENCE = Path.cwd() / "build/verification/reference-fidelity/browser"
     "width,height", [(1920, 1080), (2560, 1440), (3840, 2160), (600, 1080)]
 )
 def test_tracker_reference_composition_and_native_paper(width, height):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     with browser(create_demo_app(), (width, height)) as (page, *_):
@@ -95,7 +96,8 @@ def test_tracker_reference_composition_and_native_paper(width, height):
 
 def test_mapped_preserve_policy_retains_authored_style_and_source():
     import plotly.graph_objects as go
-    from dash_dashboard.rendering import styled_figure
+
+    from reserving_studio_dashboard.rendering import styled_figure
 
     source = go.Figure(go.Scatter(x=[0, 1], y=[0, 1], name="2026", line_color="purple"))
     source.update_layout(margin_b=123, legend_orientation="h")

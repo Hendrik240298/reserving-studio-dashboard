@@ -2,12 +2,13 @@
 
 import pytest
 from playwright.sync_api import expect
+
 from test_dash_browser import browser, choose, navigate
 
 
 @pytest.mark.parametrize("destination", ["Incurred Tracker", "Premium Tracker"])
 def test_year_change_leaves_the_existing_tracker_visible_and_updates_in_place(destination):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     def no_calculation(_):
         pytest.fail("Changing display choices must not recalculate")
@@ -76,7 +77,7 @@ def test_year_change_leaves_the_existing_tracker_visible_and_updates_in_place(de
 def test_delayed_response_cannot_overwrite_newer_tracker_evidence(
     destination, new_key, new_value, final_year,
 ):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (1280, 760)) as (page, *_):
         section = navigate(page, destination)
@@ -124,7 +125,7 @@ def test_delayed_response_cannot_overwrite_newer_tracker_evidence(
 
 @pytest.mark.parametrize("destination", ["Incurred Tracker", "Premium Tracker"])
 def test_newer_dropdown_year_wins_while_a_row_click_is_pending(destination):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (1280, 760)) as (page, *_):
         section = navigate(page, destination)

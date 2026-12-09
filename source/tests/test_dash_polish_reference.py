@@ -3,8 +3,12 @@
 import re
 
 import pytest
-from dash_examples.reference import build_calculation, build_dashboard
-from dash_examples.reference_data import (
+
+from reserving_studio_dashboard.examples.reference import (
+    build_calculation,
+    build_dashboard,
+)
+from reserving_studio_dashboard.examples.reference_data import (
     prepare_incurred_tracker,
     prepare_premium_tracker,
 )
@@ -46,8 +50,11 @@ def test_absolute_premium_tracker_has_no_scaled_relative_reference(measure):
 
 
 def test_reference_uses_final_result_labels_and_puts_calculation_in_gallery():
-    from dash_dashboard import KeyValueList, TextBlock, View
-    from dash_examples.reference import actual_vs_expected_view, create_demo_app
+    from reserving_studio_dashboard import KeyValueList, TextBlock, View
+    from reserving_studio_dashboard.examples.reference import (
+        actual_vs_expected_view,
+        create_demo_app,
+    )
     from test_dash_reference import _components
 
     dashboard = build_dashboard()
@@ -83,8 +90,8 @@ def test_reference_uses_final_result_labels_and_puts_calculation_in_gallery():
 
 @pytest.mark.parametrize("measure", ["Incurred", "GWP", "GEP"])
 def test_link_ratio_preparation_returns_chronological_raw_factors(measure):
-    from dash_examples import reference_data
-    from dashboard.calendar_data import prepare_calendar_data
+    from reserving_studio_dashboard.examples import reference_data
+    from reserving_studio_dashboard.examples.calendar_data import prepare_calendar_data
 
     prepare = getattr(reference_data, "prepare_link_ratio_data", None)
     assert callable(prepare), "Link ratios need ordinary independent preparation"
@@ -101,10 +108,10 @@ def test_link_ratio_preparation_returns_chronological_raw_factors(measure):
 def test_link_ratio_zero_denominator_stays_missing_not_zero():
     from dataclasses import replace
 
-    from dash_dashboard.rendering import render_block
-    from dash_examples import reference_data
-    from dash_examples.reference import triangle_analysis_view
-    from dashboard.calendar_data import prepare_calendar_data
+    from reserving_studio_dashboard.examples import reference_data
+    from reserving_studio_dashboard.examples.calendar_data import prepare_calendar_data
+    from reserving_studio_dashboard.examples.reference import triangle_analysis_view
+    from reserving_studio_dashboard.rendering import render_block
     from test_dash_rendering import flatten
 
     prepare = getattr(reference_data, "prepare_link_ratio_data", None)
@@ -126,7 +133,7 @@ def test_link_ratio_zero_denominator_stays_missing_not_zero():
 
 
 def test_analysis_view_uses_standard_numerical_triangle_and_measure_selection():
-    from dash_dashboard import TableSurface
+    from reserving_studio_dashboard import TableSurface
 
     analysis = next(p for p in build_dashboard().pages if p.id == "triangle-analysis").blocks[0]
     assert [c.key for c in analysis.controls] == ["measure"]
@@ -139,7 +146,7 @@ def test_analysis_view_uses_standard_numerical_triangle_and_measure_selection():
 
 
 def test_raw_triangle_is_not_value_colored():
-    from dash_examples.reference import triangle_view
+    from reserving_studio_dashboard.examples.reference import triangle_view
 
     (surface,) = triangle_view(
         {"measure": "Incurred", "view": "Incremental"},

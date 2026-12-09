@@ -16,7 +16,7 @@ def components(node):
 
 
 def test_view_layout_encapsulates_labelled_controls_and_safe_error():
-    from dash_dashboard.aio import ViewAIO
+    from reserving_studio_dashboard.aio import ViewAIO
 
     block = SimpleNamespace(
         id="incurred",
@@ -68,8 +68,8 @@ def test_view_layout_encapsulates_labelled_controls_and_safe_error():
 
 
 def make_app(provider, view_id="incurred", controls=None):
-    from dash_dashboard.aio import ViewAIO, register_view_callbacks
-    from dash_dashboard.model import Choice, View
+    from reserving_studio_dashboard.aio import ViewAIO, register_view_callbacks
+    from reserving_studio_dashboard.model import Choice, View
 
     block = View(
         view_id,
@@ -101,7 +101,7 @@ def post_render(
     client=None,
     request=1,
 ):
-    from dash_dashboard.aio import ViewAIO
+    from reserving_studio_dashboard.aio import ViewAIO
 
     callback_id = next(k for k in app.callback_map if '"part":"response"' in k)
     callback = app.callback_map[callback_id]
@@ -132,7 +132,7 @@ def post_render(
 
 
 def render_packet(response, view):
-    from dash_dashboard.aio import ViewAIO
+    from reserving_studio_dashboard.aio import ViewAIO
 
     payload = response.get_json()
     assert "sideUpdate" not in payload
@@ -141,7 +141,8 @@ def render_packet(response, view):
 
 def test_tracker_replaces_evidence_when_provider_changes_navigator_values():
     import plotly.graph_objects as go
-    from dash_dashboard import PlotlyFigure, TrackerRow, ViewResult
+
+    from reserving_studio_dashboard import PlotlyFigure, TrackerRow, ViewResult
 
     def provider(choices, context):
         return ViewResult(
@@ -169,8 +170,8 @@ def test_tracker_replaces_evidence_when_provider_changes_navigator_values():
 
 
 def test_registered_callback_dispatches_validated_controls_in_canonical_order():
-    from dash_dashboard.model import ViewResult
-    from dashboard.blocks import TextBlock
+    from reserving_studio_dashboard.blocks import TextBlock
+    from reserving_studio_dashboard.model import ViewResult
 
     calls = []
 
@@ -202,8 +203,8 @@ def test_registered_callback_dispatches_validated_controls_in_canonical_order():
 
 
 def test_duplicate_view_ids_rejected_before_callbacks_registered():
-    from dash_dashboard.aio import register_view_callbacks
-    from dash_dashboard.model import View, ViewResult
+    from reserving_studio_dashboard.aio import register_view_callbacks
+    from reserving_studio_dashboard.model import View, ViewResult
 
     first = View("same", "First", lambda choices, context: ViewResult())
     second = View("same", "Second", lambda choices, context: ViewResult())
@@ -281,8 +282,8 @@ def test_navigator_has_no_server_callback():
 
 
 def test_root_cannot_dispatch_another_registered_no_control_view():
-    from dash_dashboard.aio import ViewAIO, register_view_callbacks
-    from dash_dashboard.model import View, ViewResult
+    from reserving_studio_dashboard.aio import ViewAIO, register_view_callbacks
+    from reserving_studio_dashboard.model import View, ViewResult
 
     calls = []
     first = View(
@@ -307,8 +308,8 @@ def test_root_cannot_dispatch_another_registered_no_control_view():
 
 
 def test_empty_all_controls_dispatch_initial_result_from_context():
-    from dash_dashboard.model import ViewResult
-    from dashboard.blocks import TextBlock
+    from reserving_studio_dashboard.blocks import TextBlock
+    from reserving_studio_dashboard.model import ViewResult
 
     calls = []
 
@@ -324,8 +325,8 @@ def test_empty_all_controls_dispatch_initial_result_from_context():
 
 
 def test_apps_with_identical_view_ids_keep_independent_providers_and_contexts():
-    from dash_dashboard.model import ViewResult
-    from dashboard.blocks import TextBlock
+    from reserving_studio_dashboard.blocks import TextBlock
+    from reserving_studio_dashboard.model import ViewResult
 
     def provider(name):
         return lambda choices, context: ViewResult(
@@ -346,8 +347,8 @@ def test_apps_with_identical_view_ids_keep_independent_providers_and_contexts():
 
 
 def test_provider_failure_preserves_last_body_then_recovers(caplog):
-    from dash_dashboard.model import ViewResult
-    from dashboard.blocks import TextBlock
+    from reserving_studio_dashboard.blocks import TextBlock
+    from reserving_studio_dashboard.model import ViewResult
 
     def provider(choices, context):
         if context["factor"] == 0:
@@ -397,10 +398,11 @@ def test_browser_initial_empty_controls_navigation_atomic_errors_and_sessions():
     from threading import Thread
 
     import plotly.graph_objects as go
-    from dash_dashboard.aio import ViewAIO, register_view_callbacks
-    from dash_dashboard.model import View, ViewResult
-    from dashboard.blocks import PlotlyFigure, TextBlock, TrackerRow
     from werkzeug.serving import make_server
+
+    from reserving_studio_dashboard.aio import ViewAIO, register_view_callbacks
+    from reserving_studio_dashboard.blocks import PlotlyFigure, TextBlock, TrackerRow
+    from reserving_studio_dashboard.model import View, ViewResult
 
     browser_api = pytest.importorskip("playwright.sync_api")
 

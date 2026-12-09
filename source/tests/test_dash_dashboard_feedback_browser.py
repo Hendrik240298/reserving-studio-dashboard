@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
+
 from test_dash_browser import browser, choose, navigate
 from test_dash_polish_theme_browser import SIZES
 from test_dash_refinement_browser import settled
@@ -28,7 +29,7 @@ def gap(before, after):
 
 @pytest.mark.parametrize("width,height", SIZES)
 def test_reference_tab_spacing_and_calculation_placement(width, height):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     with browser(create_demo_app(), (width, height)) as (page, *_, errors, remote):
@@ -61,7 +62,7 @@ def test_reference_tab_spacing_and_calculation_placement(width, height):
 
 
 def test_triangles_show_one_title_neutral_borders_and_working_variants():
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app()) as (page, *_):
         for name, variants in (
@@ -79,13 +80,20 @@ def test_triangles_show_one_title_neutral_borders_and_working_variants():
                 assert "Adjacent cumulative" not in section.inner_text()
                 cells = table.locator("td[data-value]:not(:first-child):not([data-value=''])")
                 assert cells.count() > 0
-                assert cells.evaluate_all("""cells => cells.slice(0, 80).every(e => {
-                    const s = getComputedStyle(e);
-                    return !e.style.backgroundColor && s.backgroundColor === 'rgb(255, 255, 255)'
-                        && s.color === 'rgb(38, 38, 38)' && ['borderRight','borderBottom'].every(
-                        side => s[side+'Style']==='solid' && parseFloat(s[side+'Width']) >= 1
-                            && s[side+'Color'] !== 'rgba(0, 0, 0, 0)');
-                })""")
+                assert cells.evaluate_all("""cells => {
+                    const ink = document.createElement('span');
+                    ink.style.color = 'var(--da-table-ink)';
+                    document.body.append(ink);
+                    const expected = getComputedStyle(ink).color;
+                    ink.remove();
+                    return cells.slice(0, 80).every(e => {
+                        const s = getComputedStyle(e);
+                        return !e.style.backgroundColor && s.backgroundColor === 'rgb(255, 255, 255)'
+                            && s.color === expected && ['borderRight','borderBottom'].every(
+                            side => s[side+'Style']==='solid' && parseFloat(s[side+'Width']) >= 1
+                                && s[side+'Color'] !== 'rgba(0, 0, 0, 0)');
+                    });
+                }""")
                 expect(table.locator("td.da-future").first).to_be_empty()
                 if name == "Triangle Data":
                     expect(section.get_by_role("heading", name=title)).to_contain_text("EUR m")

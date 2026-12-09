@@ -3,7 +3,8 @@
 from dataclasses import replace
 
 import pytest
-from dash_dashboard import (
+
+from reserving_studio_dashboard import (
     Calculation,
     Dashboard,
     NumberInput,
@@ -44,8 +45,11 @@ def test_page_local_calculation_can_follow_analytical_evidence():
 
 
 def test_reference_matches_navigation_and_table_first_results_composition():
-    from dash_dashboard import DataTable, MetricGrid, View
-    from dash_examples.reference import build_calculation, build_dashboard
+    from reserving_studio_dashboard import DataTable, MetricGrid, View
+    from reserving_studio_dashboard.examples.reference import (
+        build_calculation,
+        build_dashboard,
+    )
 
     dashboard = build_dashboard()
     assert [page.label for page in dashboard.pages] == [
@@ -74,7 +78,10 @@ def test_reference_matches_navigation_and_table_first_results_composition():
 
 
 def test_actual_expected_uses_compact_upper_left_chart_legend():
-    from dash_examples.reference import actual_vs_expected_view, build_calculation
+    from reserving_studio_dashboard.examples.reference import (
+        actual_vs_expected_view,
+        build_calculation,
+    )
 
     result = actual_vs_expected_view({}, build_calculation().initial_context)
     figure = result.blocks[1].figure

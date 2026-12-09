@@ -7,9 +7,10 @@ from xml.etree import ElementTree as ET
 
 import pandas as pd
 import pytest
-from dash_dashboard import DataTable, TableColumn, TableSurface, triangle
-from dash_dashboard.model import validate_evidence
-from dash_dashboard.rendering import _sparkline, format_value, render_block
+
+from reserving_studio_dashboard import DataTable, TableColumn, TableSurface, triangle
+from reserving_studio_dashboard.model import validate_evidence
+from reserving_studio_dashboard.rendering import _sparkline, format_value, render_block
 from test_dash_rendering import flatten
 
 
@@ -159,9 +160,9 @@ def test_records_use_native_flex_with_minimum_width_and_retain_grid_interactions
 def test_navigator_gives_histories_more_horizontal_weight_than_amounts_and_ratios():
     import re
 
-    from dash_dashboard import Choice, View, ViewResult
-    from dash_dashboard.rendering import render_result
-    from dashboard.blocks import TrackerRow
+    from reserving_studio_dashboard import Choice, View, ViewResult
+    from reserving_studio_dashboard.blocks import TrackerRow
+    from reserving_studio_dashboard.rendering import render_result
 
     view = View("nav", "History", lambda c, s: None, (Choice("uwy", "UWY", ("2026",), "2026"),), second_sparkline_label="Claims")
     row = TrackerRow("2026", 0.5, 10, (0, 1, None), (0, None, 1))
@@ -178,19 +179,20 @@ def test_unavailable_observed_cells_cannot_follow_a_future_region():
         triangle(table, unavailable_cells=(("2020", "6"),))
 
 
-def test_native_records_fill_wide_workspace_scroll_narrow_and_keep_sort_resize(monkeypatch):
+def test_native_records_fill_wide_workspace_scroll_narrow_and_keep_sort_resize():
     from pathlib import Path
 
-    import test_dash_browser
-    from dash_dashboard import Dashboard, Page, create_app
     from playwright.sync_api import expect
+
+    from reserving_studio_dashboard import Dashboard, Page, create_app
+    from test_dash_browser import browser
 
     evidence = Path.cwd() / "build/verification/polish-rendering"
     evidence.mkdir(parents=True, exist_ok=True)
-    monkeypatch.setattr(test_dash_browser, "EVIDENCE", evidence)
+
     table = sample(((3, 1, 2, 3, 4, 5), (1, 2, 3, 4, 5, 6), (2, 3, 4, 5, 6, 7)), ages=("3", "6", "9", "12", "15", "18"))
     app = create_app(Dashboard("Polish", "Synthetic", (Page("records", "Records", (table,)),)))
-    with test_dash_browser.browser(app, (3840, 2160)) as (page, *_):
+    with browser(app, (3840, 2160)) as (page, *_):
         expect(page.locator(".ag-row")).to_have_count(3)
         page.wait_for_function("""() => {const v=document.querySelector('.ag-center-cols-viewport'), headers=[...document.querySelectorAll('.ag-header-cell')], last=document.querySelector('.ag-row[row-index="0"] [col-id="18"]'); return v && last && headers.length === 7 && Math.abs(headers.reduce((s,e)=>s+e.getBoundingClientRect().width,0)-v.clientWidth)<3 && Math.abs(last.getBoundingClientRect().right-v.getBoundingClientRect().right)<3}""")
         page.screenshot(path=str(evidence / "records-wide.png"), full_page=True)

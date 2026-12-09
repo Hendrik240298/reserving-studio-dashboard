@@ -5,7 +5,9 @@ import json
 import plotly.graph_objects as go
 import pytest
 from dash._utils import stringify_id
-from dash_dashboard import (
+from plotly.utils import PlotlyJSONEncoder
+
+from reserving_studio_dashboard import (
     Dashboard,
     DataTable,
     Page,
@@ -15,9 +17,8 @@ from dash_dashboard import (
     View,
     ViewResult,
 )
-from dash_dashboard.app import create_app
-from dash_dashboard.rendering import render_block
-from plotly.utils import PlotlyJSONEncoder
+from reserving_studio_dashboard.app import create_app
+from reserving_studio_dashboard.rendering import render_block
 from test_dash_aio import post_render, render_packet
 
 
@@ -170,7 +171,7 @@ def test_declared_amount_unit_survives_both_geometries_and_suppressed_title(
 
 @pytest.mark.parametrize("value", [1e308, -1e308])
 def test_percent_formatter_rejects_final_display_overflow(value):
-    from dash_dashboard.rendering import format_value
+    from reserving_studio_dashboard.rendering import format_value
 
     with pytest.raises(ValueError, match="[Pp]ercent.*overflow"):
         format_value(value, "percent")
@@ -181,7 +182,7 @@ def test_percent_formatter_rejects_final_display_overflow(value):
 @pytest.mark.parametrize("value", [1e308, -1e308])
 @pytest.mark.parametrize("geometry", ["plain", "records", "triangle"])
 def test_table_percent_overflow_rejected_at_shared_evidence_boundary(value, geometry):
-    from dash_dashboard.model import validate_evidence
+    from reserving_studio_dashboard.model import validate_evidence
 
     table = DataTable(
         "ratios",
@@ -206,7 +207,8 @@ def test_amount_scale_does_not_scale_percent_or_number_columns(
     triangular, kind, value, display
 ):
     import pandas as pd
-    from dash_dashboard.model import validate_evidence
+
+    from reserving_studio_dashboard.model import validate_evidence
 
     table = DataTable(
         "values",

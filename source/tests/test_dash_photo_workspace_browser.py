@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
+
 from test_dash_browser import browser, choose, navigate
 
 EVIDENCE = (
@@ -12,7 +13,7 @@ EVIDENCE = (
 
 
 def test_selected_year_summary_has_visual_grouping_and_follows_navigation():
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app()) as (page, context, url, errors, remote):
         section = navigate(page, "Incurred Tracker")
@@ -40,8 +41,11 @@ def settled(page):
     "width,height", [(600, 1080), (1920, 1080), (2560, 1440), (3840, 2160)]
 )
 def test_complete_reference_navigation_evidence_controls_and_resize(width, height):
-    from dash_examples.reference import build_dashboard, create_demo_app
-    from dash_examples.studio import calculate_sensitivity
+    from reserving_studio_dashboard.examples.reference import (
+        build_dashboard,
+        create_demo_app,
+    )
+    from reserving_studio_dashboard.examples.sensitivity import calculate_sensitivity
 
     calls = []
 

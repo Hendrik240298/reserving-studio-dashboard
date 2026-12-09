@@ -15,8 +15,8 @@ def flatten(component):
 
 
 def test_triangle_preserves_raw_values_zero_future_and_scaling():
-    r = importlib.import_module("dash_dashboard.rendering")
-    from dash_dashboard import DataTable, TableColumn, TableSurface
+    r = importlib.import_module("reserving_studio_dashboard.rendering")
+    from reserving_studio_dashboard import DataTable, TableColumn, TableSurface
 
     table = DataTable(
         "triangle",
@@ -50,8 +50,9 @@ def test_triangle_preserves_raw_values_zero_future_and_scaling():
 
 def test_provider_cannot_create_nested_interactive_lifecycles():
     import pytest
-    from dash_dashboard import Grid, View, ViewResult
-    from dash_dashboard.rendering import render_result
+
+    from reserving_studio_dashboard import Grid, View, ViewResult
+    from reserving_studio_dashboard.rendering import render_result
 
     inner = View("inner", "Inner", lambda c, s: ViewResult())
     outer = View("outer", "Outer", lambda c, s: ViewResult())
@@ -62,7 +63,8 @@ def test_provider_cannot_create_nested_interactive_lifecycles():
 def test_tracker_styling_is_local_and_requires_a_valid_mapping():
     import plotly.graph_objects as go
     import pytest
-    from dash_dashboard.rendering import styled_figure
+
+    from reserving_studio_dashboard.rendering import styled_figure
 
     source = go.Figure(go.Scatter(x=[3, 6], y=[0, None], name="UWY 2026"))
     before = source.to_json()
@@ -78,7 +80,7 @@ def test_tracker_styling_is_local_and_requires_a_valid_mapping():
 def test_sparkline_fills_its_frame_without_joining_missing_quarters():
     from urllib.parse import unquote
 
-    from dash_dashboard.rendering import _sparkline
+    from reserving_studio_dashboard.rendering import _sparkline
 
     svg = unquote(_sparkline((0, 0.3, None, 0.6, 0.8), "Observed development").src)
     assert 'preserveAspectRatio="none"' in svg
@@ -86,8 +88,14 @@ def test_sparkline_fills_its_frame_without_joining_missing_quarters():
 
 
 def test_authored_descriptions_and_grid_alignment_are_not_silently_dropped():
-    from dash_dashboard import DataTable, Grid, TableColumn, TableSurface, TextBlock
-    from dash_dashboard.rendering import render_block
+    from reserving_studio_dashboard import (
+        DataTable,
+        Grid,
+        TableColumn,
+        TableSurface,
+        TextBlock,
+    )
+    from reserving_studio_dashboard.rendering import render_block
 
     table = DataTable(
         "values",

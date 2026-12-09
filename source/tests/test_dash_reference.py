@@ -3,12 +3,13 @@
 from copy import deepcopy
 
 import pytest
-from dash_examples.studio import calculate_sensitivity
-from dashboard.calendar_data import prepare_calendar_data
+
+from reserving_studio_dashboard.examples.calendar_data import prepare_calendar_data
+from reserving_studio_dashboard.examples.sensitivity import calculate_sensitivity
 
 
 def test_approved_rows_replace_only_rows_without_mutating_inputs():
-    from dash_examples.reference_data import prepare_data
+    from reserving_studio_dashboard.examples.reference_data import prepare_data
 
     base = prepare_calendar_data()
     original = deepcopy(base)
@@ -35,7 +36,9 @@ def test_approved_rows_replace_only_rows_without_mutating_inputs():
 @pytest.mark.parametrize("view", ["% Relative", "EUR Absolute"])
 @pytest.mark.parametrize("alpha,spread", [("±8%", 0.08), ("±12%", 0.12), ("±16%", 0.16)])
 def test_tracker_keeps_calendar_amounts_and_declared_denominators(view, alpha, spread):
-    from dash_examples.reference_data import prepare_incurred_tracker
+    from reserving_studio_dashboard.examples.reference_data import (
+        prepare_incurred_tracker,
+    )
 
     base = prepare_calendar_data()
     context = calculate_sensitivity({"ultimate_multiplier": 1.2})
@@ -89,7 +92,9 @@ def test_tracker_keeps_calendar_amounts_and_declared_denominators(view, alpha, s
 def test_emergence_prepares_actual_selected_measure_from_approved_rows(
     measure, denominator, view
 ):
-    from dash_examples.reference_data import prepare_emergence_data
+    from reserving_studio_dashboard.examples.reference_data import (
+        prepare_emergence_data,
+    )
 
     base = prepare_calendar_data()
     context = calculate_sensitivity({"ultimate_multiplier": 1.3})
@@ -122,9 +127,11 @@ def test_emergence_prepares_actual_selected_measure_from_approved_rows(
 def test_custom_emergence_figure_preserves_meaning_and_uses_shared_cohort_palette(
     measure, view
 ):
-    from dash_dashboard.rendering import PALETTE, styled_figure
-    from dash_examples.reference import build_emergence_figure
-    from dash_examples.reference_data import prepare_emergence_data
+    from reserving_studio_dashboard.examples.reference import build_emergence_figure
+    from reserving_studio_dashboard.examples.reference_data import (
+        prepare_emergence_data,
+    )
+    from reserving_studio_dashboard.rendering import PALETTE, styled_figure
 
     context = calculate_sensitivity({"ultimate_multiplier": 1.2})
     choices = {"measure": measure, "view": view}
@@ -155,8 +162,11 @@ def test_custom_emergence_figure_preserves_meaning_and_uses_shared_cohort_palett
 
 
 def test_reference_pages_bind_providers_to_approved_results():
-    from dash_dashboard import DataTable, MetricGrid, View
-    from dash_examples.reference import build_dashboard, portfolio_summary
+    from reserving_studio_dashboard import DataTable, MetricGrid, View
+    from reserving_studio_dashboard.examples.reference import (
+        build_dashboard,
+        portfolio_summary,
+    )
 
     dashboard = build_dashboard()
     assert dashboard.brand == "reserving-studio"
@@ -252,7 +262,10 @@ def _components(value):
 
 
 def test_app_calculates_only_on_action_and_retains_last_good_result_over_http():
-    from dash_examples.reference import build_calculation, create_demo_app
+    from reserving_studio_dashboard.examples.reference import (
+        build_calculation,
+        create_demo_app,
+    )
 
     calls = []
 
@@ -340,7 +353,8 @@ def test_app_calculates_only_on_action_and_retains_last_good_result_over_http():
 
 def test_standard_preparation_never_constructs_figures_or_mutates_fixture(monkeypatch):
     import plotly.graph_objects as go
-    from dash_examples.reference_data import (
+
+    from reserving_studio_dashboard.examples.reference_data import (
         prepare_emergence_data,
         prepare_incurred_tracker,
     )
@@ -370,8 +384,8 @@ def test_standard_preparation_never_constructs_figures_or_mutates_fixture(monkey
 
 
 def test_preserved_custom_chart_explicitly_reserves_legend_below_evidence():
-    from dash_dashboard.rendering import styled_figure
-    from dash_examples.reference import build_emergence_figure
+    from reserving_studio_dashboard.examples.reference import build_emergence_figure
+    from reserving_studio_dashboard.rendering import styled_figure
 
     figure = build_emergence_figure(
         {"measure": "Incurred", "view": "% Relative"},
@@ -394,8 +408,11 @@ def test_every_display_combination_renders_without_running_calculation():
     from itertools import product
     from math import prod
 
-    from dash_dashboard import View
-    from dash_examples.reference import build_dashboard, create_demo_app
+    from reserving_studio_dashboard import View
+    from reserving_studio_dashboard.examples.reference import (
+        build_dashboard,
+        create_demo_app,
+    )
     from test_dash_aio import post_render, render_packet
 
     def forbid_calculation(assumptions):

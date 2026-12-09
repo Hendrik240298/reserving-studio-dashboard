@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
+
 from test_dash_browser import browser, navigate
 
 EVIDENCE = Path.cwd() / "build/verification/photo-theme"
@@ -34,7 +35,7 @@ def style(locator, *properties):
 
 @pytest.mark.parametrize("width", [1920, 600])
 def test_neutral_shell_typography_navigation_and_keyboard(width):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (width, 1080)) as (page, *_):
         section = navigate(page, "Incurred Tracker")
@@ -88,7 +89,7 @@ def test_neutral_shell_typography_navigation_and_keyboard(width):
 
 @pytest.mark.parametrize("width", [1920, 600])
 def test_tracker_separate_surfaces_density_and_plot_clearance(width):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (width, 1080)) as (page, *_):
         section = navigate(page, "Incurred Tracker")
@@ -143,7 +144,7 @@ def test_tracker_separate_surfaces_density_and_plot_clearance(width):
 
 @pytest.mark.parametrize("width", [1920, 600])
 def test_inline_controlbar_segmented_choices_keyboard_and_wrap(width):
-    from dash_dashboard import (
+    from reserving_studio_dashboard import (
         Choice,
         Dashboard,
         Page,
@@ -153,7 +154,7 @@ def test_inline_controlbar_segmented_choices_keyboard_and_wrap(width):
         ViewResult,
         create_app,
     )
-    from dashboard.blocks import DataTable, TableColumn
+    from reserving_studio_dashboard.blocks import DataTable, TableColumn
 
     def provider(choices, context):
         return ViewResult(
@@ -246,7 +247,7 @@ def test_inline_controlbar_segmented_choices_keyboard_and_wrap(width):
 
 @pytest.mark.parametrize("width", [1920, 600])
 def test_compact_tables_kpis_and_area_scaled_navigator_badges(width):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app(), (width, 1080)) as (page, *_):
         section = navigate(page, "Triangle Data")

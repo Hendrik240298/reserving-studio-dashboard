@@ -6,7 +6,7 @@ import pytest
 
 
 def test_control_values_are_stable_and_whitelisted():
-    m = importlib.import_module("dash_dashboard.model")
+    m = importlib.import_module("reserving_studio_dashboard.model")
     view = m.View(
         "loss",
         "Loss",
@@ -23,7 +23,8 @@ def test_control_values_are_stable_and_whitelisted():
     "failure", ["duplicate", "unsupported", "choices", "identifier", "grid"]
 )
 def test_invalid_definitions_fail_before_layout(failure):
-    from dash_dashboard.model import (
+    from reserving_studio_dashboard.blocks import Grid, TextBlock
+    from reserving_studio_dashboard.model import (
         Choice,
         Dashboard,
         Page,
@@ -31,7 +32,6 @@ def test_invalid_definitions_fail_before_layout(failure):
         ViewResult,
         validate_dashboard,
     )
-    from dashboard.blocks import Grid, TextBlock
 
     view = View("loss", "Loss", lambda c, s: ViewResult())
     blocks = {
@@ -50,7 +50,7 @@ def test_invalid_definitions_fail_before_layout(failure):
 
 
 def test_calculation_validates_numeric_state_and_json_results():
-    from dash_dashboard.model import (
+    from reserving_studio_dashboard.model import (
         Calculation,
         NumberInput,
         validate_assumptions,
@@ -79,8 +79,8 @@ def test_calculation_validates_numeric_state_and_json_results():
     [({"uwy": "2026", "3": float("inf")}, 1), ({"uwy": "2026", "3": 1e300}, 1e-300)],
 )
 def test_invalid_numeric_evidence_is_rejected_not_displayed_as_zero(row, scale):
-    from dash_dashboard import DataTable, TableColumn, TableSurface
-    from dash_dashboard.model import validate_evidence
+    from reserving_studio_dashboard import DataTable, TableColumn, TableSurface
+    from reserving_studio_dashboard.model import validate_evidence
 
     table = DataTable(
         "table",
@@ -97,8 +97,9 @@ def test_invalid_numeric_evidence_is_rejected_not_displayed_as_zero(row, scale):
 
 def test_triangle_pandas_missing_cannot_hide_an_interior_gap():
     import pandas as pd
-    from dash_dashboard import DataTable, TableColumn, TableSurface
-    from dash_dashboard.model import validate_evidence
+
+    from reserving_studio_dashboard import DataTable, TableColumn, TableSurface
+    from reserving_studio_dashboard.model import validate_evidence
 
     table = DataTable(
         "triangle",

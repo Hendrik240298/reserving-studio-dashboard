@@ -1,8 +1,9 @@
 """Compact analytical evidence without changing raw numerical contracts."""
 
 import pytest
-from dash_dashboard import DataTable, TableColumn, TableSurface
-from dash_dashboard.rendering import render_block
+
+from reserving_studio_dashboard import DataTable, TableColumn, TableSurface
+from reserving_studio_dashboard.rendering import render_block
 from test_dash_rendering import flatten
 
 
@@ -34,7 +35,7 @@ def test_record_table_is_dense_content_sized_and_keeps_large_table_virtualizatio
     assert large.dashGridOptions.get("domLayout", "normal") == "normal"
     theme = options["theme"]["function"]
     assert "themeQuartz.withParams" in theme
-    assert all(color in theme for color in ("#f4f5f4", "#dfe3df", "#29322f"))
+    assert all(f"var(--da-table-{token})" in theme for token in ("head", "line", "ink", "font", "radius"))
 
 
 def test_triangle_accounting_negatives_and_latest_observed_zero_keep_raw_values():
@@ -66,23 +67,17 @@ def test_triangle_accounting_negatives_and_latest_observed_zero_keep_raw_values(
     assert all(name in cells[5].className for name in ("da-latest", "da-negative"))
     assert sum("da-latest" in c.className for c in cells) == 2
     assert cells[3].children == "" and cells[3].className == "da-future"
-    from dash_dashboard.rendering import format_value
+    from reserving_studio_dashboard.rendering import format_value
 
     assert format_value(-1250, "amount") == "-1,250", "public formatter stays stable"
 
 
-def test_records_use_real_accounting_formatters_without_scaling_ratios(monkeypatch):
-    from pathlib import Path
-
-    import test_dash_browser
-    from dash_dashboard import Dashboard, Page, create_app
+def test_records_use_real_accounting_formatters_without_scaling_ratios():
     from playwright.sync_api import expect
 
-    monkeypatch.setattr(
-        test_dash_browser,
-        "EVIDENCE",
-        Path(__file__).parents[2] / "build/verification/photo-rendering",
-    )
+    from reserving_studio_dashboard import Dashboard, Page, create_app
+    from test_dash_browser import browser
+
     table = DataTable(
         "negative",
         "Results",
@@ -110,7 +105,7 @@ def test_records_use_real_accounting_formatters_without_scaling_ratios(monkeypat
     app = create_app(
         Dashboard("Test", "Synthetic", (Page("results", "Results", (surface,)),))
     )
-    with test_dash_browser.browser(app) as (page, *_):
+    with browser(app) as (page, *_):
         first = page.locator('.ag-row[row-index="0"]')
         expect(first.locator('[col-id="amount"]')).to_have_text("(1.25)")
         expect(first.locator('[col-id="ratio"]')).to_have_text("(12.5%)")
@@ -124,9 +119,9 @@ def test_records_use_real_accounting_formatters_without_scaling_ratios(monkeypat
 
 
 def navigator(amounts, ratios=None, show_ratio=True):
-    from dash_dashboard import Choice, View, ViewResult
-    from dash_dashboard.rendering import render_result
-    from dashboard.blocks import TrackerRow
+    from reserving_studio_dashboard import Choice, View, ViewResult
+    from reserving_studio_dashboard.blocks import TrackerRow
+    from reserving_studio_dashboard.rendering import render_result
 
     rows = tuple(
         TrackerRow(
@@ -152,7 +147,7 @@ def navigator(amounts, ratios=None, show_ratio=True):
 def test_navigator_bubbles_show_compact_magnitudes_and_keep_raw_accessible_amounts():
     import math
 
-    from dash_dashboard.aio import ViewAIO
+    from reserving_studio_dashboard.aio import ViewAIO
 
     amounts = (0, 80_000, 14_200_000, None, -3_550_000)
     nodes = navigator(amounts)
@@ -212,7 +207,7 @@ def test_sparklines_shade_only_supplied_observed_runs_never_unknown_future():
     from urllib.parse import unquote
     from xml.etree import ElementTree as ET
 
-    from dash_dashboard.rendering import _sparkline
+    from reserving_studio_dashboard.rendering import _sparkline
 
     label = '<unsafe> & "observations"'
     image = _sparkline((0, 2, None, 3, 4, None, None), label)

@@ -3,7 +3,15 @@
 import json
 
 import pytest
-from dash_dashboard import Choice, Dashboard, Page, View, ViewResult, create_app
+
+from reserving_studio_dashboard import (
+    Choice,
+    Dashboard,
+    Page,
+    View,
+    ViewResult,
+    create_app,
+)
 from test_dash_refinement import nodes
 
 
@@ -59,8 +67,9 @@ def test_sidebar_places_portfolio_before_navigation_and_keeps_footer_separate():
 
 
 def test_segmented_choice_updates_evidence_with_click_and_keyboard():
-    from dash_dashboard import TextBlock
     from playwright.sync_api import expect
+
+    from reserving_studio_dashboard import TextBlock
     from test_dash_browser import browser, choose
 
     view = View(

@@ -3,7 +3,14 @@
 import importlib
 
 import pytest
-from dash_dashboard import Calculation, Dashboard, NumberInput, Page, TextBlock
+
+from reserving_studio_dashboard import (
+    Calculation,
+    Dashboard,
+    NumberInput,
+    Page,
+    TextBlock,
+)
 
 
 def definition():
@@ -31,7 +38,7 @@ def find_component(value, identifier):
 
 
 def test_app_factory_serves_real_layout_and_preserves_last_good_calculation():
-    module = importlib.import_module("dash_dashboard.app")
+    module = importlib.import_module("reserving_studio_dashboard.app")
     calls = []
 
     def calculate(params):
@@ -77,7 +84,8 @@ def test_app_factory_serves_real_layout_and_preserves_last_good_calculation():
 
 def test_skip_link_focus_target_does_not_change_the_active_page():
     from dash.exceptions import PreventUpdate
-    from dash_dashboard import create_app
+
+    from reserving_studio_dashboard import create_app
 
     app = create_app(
         Dashboard(
@@ -97,3 +105,25 @@ def test_skip_link_focus_target_does_not_change_the_active_page():
     assert navigate("#page=da-main")[0] == [True, False]
     with pytest.raises(PreventUpdate):
         navigate("#da-main")
+
+
+def test_native_panel_is_mounted_only_on_the_named_page():
+    from dash import html
+
+    from reserving_studio_dashboard import create_app
+
+    dashboard = Dashboard("Prototype", "Example", (
+        Page("main", "Main", (TextBlock("Evidence", ("Unchanged",)),)),
+        Page("edit", "Edit", ()),
+    ))
+    panel = html.Button("Edit factor", id="sample-editor")
+    app = create_app(dashboard, page_panels={"edit": panel})
+    layout = app.server.test_client().get("/_dash-layout").get_json()
+    edit = find_component(layout, {"component": "Navigation", "part": "page", "key": "edit"})
+    assert find_component(edit, "sample-editor")["children"] == "Edit factor"
+    main = find_component(layout, {"component": "Navigation", "part": "page", "key": "main"})
+    assert find_component(main, "sample-editor") is None
+    with pytest.raises(ValueError, match="existing pages"):
+        create_app(dashboard, page_panels={"missing": panel})
+    with pytest.raises(ValueError, match="native Dash components"):
+        create_app(dashboard, page_panels={"edit": object()})

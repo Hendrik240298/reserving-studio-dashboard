@@ -4,32 +4,10 @@ from pathlib import Path
 
 import pytest
 from playwright.sync_api import expect
+
 from test_dash_browser import browser, navigate
 
 EVIDENCE = Path(__file__).parents[2] / "build/review/dash-refinement/browser"
-
-
-def test_shared_tracker_has_comparative_headers_and_a_readable_desktop_workspace():
-    from dash_examples.workbench import create_demo_app
-
-    EVIDENCE.mkdir(parents=True, exist_ok=True)
-    with browser(create_demo_app()) as (page, context, url, errors, remote):
-        section = navigate(page, "Incurred Tracker")
-        section.locator(".js-plotly-plot").wait_for()
-        page.wait_for_function(
-            '(()=>{const p=document.querySelector(".da-page:not([hidden]) .js-plotly-plot");return p && p._fullLayout && Math.abs(p._fullLayout.width-p.clientWidth)<=2 && Math.abs(p._fullLayout.height-p.clientHeight)<=2})()',
-            timeout=5000,
-        )
-        before = EVIDENCE / "before-shared-tracker.png"
-        if not before.exists():
-            page.screenshot(path=str(before), full_page=True)
-        expect(section.locator(".da-navigator-head")).to_contain_text("UWY")
-        expect(section.locator(".da-navigator-head")).to_contain_text("Incurred")
-        rows = section.locator(".da-uwy-row")
-        expect(rows).to_have_count(10)
-        assert all(not value for value in rows.locator("small").all_text_contents())
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
-        page.screenshot(path=str(EVIDENCE / "after-shared-tracker.png"), full_page=True)
 
 
 def settled(page):
@@ -43,7 +21,7 @@ def settled(page):
     "width,height", [(600, 1080), (1920, 1080), (2560, 1440), (3840, 2160)]
 )
 def test_reference_pages_geometry_focus_resize_and_screenshots(width, height):
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     with browser(create_demo_app(), (width, height)) as (
@@ -120,8 +98,8 @@ def test_reference_pages_geometry_focus_resize_and_screenshots(width, height):
 
 
 def test_reference_calculation_propagates_approved_revision_and_retains_errors():
-    from dash_examples.reference import create_demo_app
-    from dash_examples.studio import calculate_sensitivity
+    from reserving_studio_dashboard.examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.sensitivity import calculate_sensitivity
     from test_dash_browser import choose
 
     calls = []
@@ -239,7 +217,7 @@ def test_reference_calculation_propagates_approved_revision_and_retains_errors()
 
 
 def test_results_grid_is_a_styled_table_not_stacked_unstyled_divs():
-    from dash_examples.reference import create_demo_app
+    from reserving_studio_dashboard.examples.reference import create_demo_app
 
     with browser(create_demo_app()) as (page, context, url, errors, remote):
         section = navigate(page, "Reserving Results")
