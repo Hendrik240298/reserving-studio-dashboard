@@ -1,0 +1,50 @@
+name: Recover v0.1.0 release
+
+on:
+  push:
+    branches: ['release/recover-v0.1.0']
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository == 'Hendrik240298/reserving-studio-dashboard'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOURCE_RUN: '48263601841'
+      SOURCE_SHA: b716f3047682a34c9a7b7a0f5470e3dc8b0fca52
+      RELEASE_TAG: v0.1.0
+    steps:
+      - name: Verify tag and original package job
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag_sha=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$RELEASE_TAG^{}" | cut -f1)
+          test "$tag_sha" = "$SOURCE_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN" |
+            jq -e --arg sha "$SOURCE_SHA" --arg tag "$RELEASE_TAG" '.head_sha == $sha and .head_branch == $tag and .event == "push" and .status == "completed"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN/jobs" |
+            jq -e 'any(.jobs[]; .name == "package" and .conclusion == "success")'
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.SOURCE_RUN }}
+          name: python-distributions
+          path: distributions
+      - name: Publish original tested distributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          wheel=distributions/reserving_studio_dashboard-0.1.0-py3-none-any.whl
+          sdist=distributions/reserving_studio_dashboard-0.1.0.tar.gz
+          test -s "$wheel"
+          test -s "$sdist"
+          gh release create "$RELEASE_TAG" "$wheel" "$sdist" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Reserving Studio Dashboard $RELEASE_TAG" --generate-notes \
+            --notes 'First MIT-licensed release. Includes a synthetic incurred/paid quickstart and the full actuarial reference app. Install the attached wheel on Python 3.12 or newer.'
