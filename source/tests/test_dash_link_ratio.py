@@ -6,6 +6,7 @@ from reserving_studio_dashboard import (
     Dashboard,
     DataTable,
     Grid,
+    LinkRatioControls,
     LinkRatioFit,
     LinkRatioTriangle,
     Page,
@@ -132,3 +133,63 @@ def test_failed_refresh_keeps_packet_free_of_partial_evidence(editor_factory):
     response = _request(app, 1, [["2020", "3"]])
     packet = response.json["response"]["da-link-ratio-ratios--response"]["data"]
     assert set(packet) == {"revision", "error"}
+
+
+@pytest.mark.parametrize(
+    "absolute_label,relative_label",
+    [("Reserve (EUR)", "Reserve (% premium)"), ("Reserve", "Reserve")],
+)
+def test_linked_results_switch_basis_with_same_fields(
+    editor_factory, absolute_label, relative_label
+):
+    expect = pytest.importorskip("playwright.sync_api").expect
+    from test_dash_browser import browser, navigate
+
+    editor = editor_factory()
+    calls = []
+
+    def results(label, value_format, value):
+        return DataTable(
+            "ratios-output",
+            "Results",
+            (
+                TableColumn("uwy", "UWY"),
+                TableColumn("method", "Method"),
+                TableColumn("reserve", label, value_format),
+            ),
+            ({"uwy": "2020", "method": "CL", "reserve": value},),
+        )
+
+    initial = replace(
+        editor.initial,
+        results=results(absolute_label, "amount", 1250),
+        relative_results=results(relative_label, "percent", 0.125),
+        method_values={"2020": {"CL": {}, "BF": {}}},
+    )
+
+    def fit(draft):
+        calls.append(draft)
+        return initial
+
+    editor = replace(
+        editor,
+        initial=initial,
+        fit=fit,
+        controls=LinkRatioControls((), ("3", "6"), {"2020": 0.6}),
+    )
+    app = _app(editor, (Page("apriori", "A priori", [editor.apriori_block()]),))
+    with browser(app, (1280, 900)) as (page, *_):
+        section = navigate(page, "Results")
+        header = section.locator('.ag-header-cell[col-id="reserve"] .ag-header-cell-text')
+        cell = section.locator('.ag-row .ag-cell[col-id="reserve"]')
+        expect(header).to_have_text(absolute_label)
+        expect(cell).to_have_text("1,250")
+
+        section.get_by_text("Relative", exact=True).click()
+        expect(header).to_have_text(relative_label)
+        expect(cell).to_have_text("12.5%")
+
+        section.get_by_text("Absolute", exact=True).click()
+        expect(header).to_have_text(absolute_label)
+        expect(cell).to_have_text("1,250")
+        assert not calls

@@ -128,7 +128,8 @@
                 const method = selection[row.uwy] ?? row.method;
                 return {...row, ...snapshot.methods[row.uwy]?.[method], method};
             });
-            return [rows, equal(current.map(c => c.field), cols.map(c => c.field)) ? dash().no_update : cols];
+            // A basis change can reuse field keys but change their units and formatters.
+            return [rows, equal(current, cols) ? dash().no_update : cols];
         },
     };
 })();

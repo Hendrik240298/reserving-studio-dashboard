@@ -1,5 +1,7 @@
 include ARCHITECTURE.md DASHBOARD_MANIFESTO.md DASHBOARD_TASKS.md DASH_AUTHORING.md
 include DATA_CONTRACT.md DATA_POLICY.md DESIGN.md
 include docs/images/incurred-tracker.png docs/images/triangle-analysis.png
+include docs/releases/v*.md
+exclude docs/consumer-feedback.md
 include examples/minimal_dashboard.py
 recursive-include source/tests test_dash_*.py

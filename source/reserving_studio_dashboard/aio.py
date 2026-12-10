@@ -32,24 +32,34 @@ def register_view_callbacks(app, views):
         State(ids.request(MATCH), "data"),
     )
     app.clientside_callback(
-        """function(result, latest, mounted) {
+        """function(result, latest, mounted, hasEvidence) {
             const {no_update, set_props} = window.dash_clientside;
+            const unchanged = [no_update, no_update, no_update, no_update];
             if (!result || result.request !== latest) {
-                return [no_update, no_update, no_update];
+                return unchanged;
             }
             if (result.updates) {
-                if (result.signature !== mounted) return [no_update, no_update, no_update];
+                if (result.signature !== mounted) return unchanged;
                 for (const [target, props] of result.updates) set_props(target, props);
-                return [no_update, '', no_update];
+                return [no_update, '', no_update, no_update];
             }
-            return [result.body ?? no_update, result.error, result.signature ?? no_update];
+            if (result.error) {
+                const error = hasEvidence === 'true'
+                    ? 'Unable to update this view. Showing the last successful result, '
+                        + 'which may not match the current selections.'
+                    : result.error;
+                return [no_update, error, no_update, no_update];
+            }
+            return [result.body, '', result.signature, String(result.has_evidence)];
         }""",
         Output(ids.body(MATCH), "children"),
         Output(ids.error(MATCH), "children"),
         Output(ids.body(MATCH), "data-tracker-render"),
+        Output(ids.body(MATCH), "data-has-evidence"),
         Input(ids.response(MATCH), "data"),
         State(ids.request(MATCH), "data"),
         State(ids.body(MATCH), "data-tracker-render"),
+        State(ids.body(MATCH), "data-has-evidence"),
         prevent_initial_call=True,
     )
 
@@ -109,7 +119,13 @@ def register_view_callbacks(app, views):
                     className="da-result",
                     **{"data-result-revision": revision},
                 )
-            return {"request": request, "body": body, "signature": signature, "error": ""}
+            return {
+                "request": request,
+                "body": body,
+                "signature": signature,
+                "has_evidence": bool(result.blocks or result.rows),
+                "error": "",
+            }
         except Exception:
             logger.exception("Analytical view update failed")
             return {"request": request, "error": "Unable to update this view. Please try again."}
@@ -255,7 +271,7 @@ class ViewAIO(html.Section):
         body = html.Div(
             id=self.ids.body(block.id),
             className="da-view-body",
-            **{"data-tracker-render": ""},
+            **{"data-tracker-render": "", "data-has-evidence": "false"},
         )
         # Track server work for ordinary views, but keep tracker evidence visible.
         response = dcc.Store(id=self.ids.response(block.id))

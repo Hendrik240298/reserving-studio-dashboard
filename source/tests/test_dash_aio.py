@@ -496,7 +496,8 @@ def test_browser_initial_empty_controls_navigation_atomic_errors_and_sessions():
                 browser_api.expect(page.get_by_role("listbox")).to_be_visible()
                 page.get_by_role("option", name="Basis: Absolute", exact=True).click()
                 browser_api.expect(one.get_by_role("alert")).to_have_text(
-                    "Unable to update this view. Please try again."
+                    "Unable to update this view. Showing the last successful result, "
+                    "which may not match the current selections."
                 )
                 browser_api.expect(
                     one.get_by_text("Selected 2025", exact=True)
@@ -521,3 +522,65 @@ def test_browser_initial_empty_controls_navigation_atomic_errors_and_sessions():
         server.server_close()
         worker.join(timeout=5)
         assert not worker.is_alive()
+
+
+def test_browser_view_failure_warns_only_when_showing_retained_evidence():
+    from reserving_studio_dashboard import (
+        Choice,
+        Dashboard,
+        Page,
+        TextBlock,
+        View,
+        ViewResult,
+        create_app,
+    )
+
+    expect = pytest.importorskip("playwright.sync_api").expect
+    from test_dash_browser import browser
+
+    def provider(choices, _context):
+        if choices["basis"] == "Unavailable":
+            raise RuntimeError("PRIVATE provider failure")
+        if choices["basis"] == "Empty":
+            return ViewResult()
+        return ViewResult(blocks=[TextBlock("Evidence", (choices["basis"] + " result",))])
+
+    control = Choice(
+        "basis",
+        "Basis",
+        ("Unavailable", "Absolute", "Relative", "Empty"),
+        "Unavailable",
+        presentation="segmented",
+    )
+    view = View("amounts", "Amounts", provider, controls=[control])
+    app = create_app(Dashboard("Test", "Synthetic", [Page("results", "Results", [view])]))
+    with browser(app, (1280, 900)) as (page, *_):
+        result = page.locator(".da-view")
+        alert = result.get_by_role("alert")
+        expect(alert).to_have_text("Unable to update this view. Please try again.")
+        expect(result.locator(".da-view-body")).to_be_empty()
+
+        result.get_by_text("Absolute", exact=True).click()
+        retained = result.get_by_text("Absolute result", exact=True)
+        expect(retained).to_be_visible()
+        expect(alert).to_be_empty()
+
+        result.get_by_text("Unavailable", exact=True).click()
+        expect(alert).to_have_text(
+            "Unable to update this view. Showing the last successful result, "
+            "which may not match the current selections."
+        )
+        expect(retained).to_be_visible()
+
+        result.get_by_text("Relative", exact=True).click()
+        current = result.get_by_text("Relative result", exact=True)
+        expect(current).to_be_visible()
+        expect(retained).to_have_count(0)
+        expect(alert).to_be_empty()
+
+        result.get_by_text("Empty", exact=True).click()
+        expect(current).to_have_count(0)
+        expect(alert).to_be_empty()
+
+        result.get_by_text("Unavailable", exact=True).click()
+        expect(alert).to_have_text("Unable to update this view. Please try again.")

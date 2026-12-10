@@ -10,10 +10,10 @@ A Python toolkit for actuarial dashboards. Explore loss triangles, track develop
 
 Use Python 3.12 or newer in an activated environment of your choice. Use that same `python` for installation and for running the examples.
 
-**From GitHub Releases:** download the wheel from the release you want, then install the downloaded file. For `v0.1.0`, run this from the directory containing the wheel:
+**From GitHub Releases:** download the wheel from the release you want, then install the downloaded file. For `v0.1.1`, run this from the directory containing the wheel:
 
 ```sh
-python -m pip install ./reserving_studio_dashboard-0.1.0-py3-none-any.whl
+python -m pip install ./reserving_studio_dashboard-0.1.1-py3-none-any.whl
 ```
 
 **From source:** run this from the repository root:
