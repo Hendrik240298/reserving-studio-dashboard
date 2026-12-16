@@ -20,6 +20,17 @@ def test_control_values_are_stable_and_whitelisted():
 
 
 @pytest.mark.parametrize(
+    ("value_format", "filter_mode", "error"),
+    [("text", "other", "unknown table filter"), ("amount", "values", "requires a text column")],
+)
+def test_invalid_table_column_filter_fails_at_authoring(value_format, filter_mode, error):
+    from reserving_studio_dashboard import TableColumn
+
+    with pytest.raises(ValueError, match=error):
+        TableColumn("category", "Category", value_format, filter=filter_mode)
+
+
+@pytest.mark.parametrize(
     "failure", ["duplicate", "unsupported", "choices", "identifier", "grid"]
 )
 def test_invalid_definitions_fail_before_layout(failure):

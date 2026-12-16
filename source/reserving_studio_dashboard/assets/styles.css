@@ -110,6 +110,13 @@ dd { margin:0; overflow-wrap:anywhere; }
 .da-record-table .da-editable-cell { cursor:pointer; text-decoration:underline dotted; text-decoration-color:#8b9b93; text-underline-offset:3px; }
 .da-record-table .ag-cell-inline-editing { text-decoration:none; }
 .da-record-table .da-editable-cell:hover:not(.ag-cell-inline-editing) { background:#f3f6f4; text-decoration:underline dotted; text-underline-offset:3px; }
+.da-value-filter { display:grid; gap:6px; width:min(240px, 85vw); padding:10px; }
+.da-value-filter input[type="search"] { width:100%; min-width:0; }
+.da-value-filter input[type="checkbox"] { accent-color:var(--da-green); margin:0; }
+.da-value-filter-list { max-height:min(220px, 40vh); overflow:auto; }
+.da-value-filter label { display:flex; align-items:center; gap:8px; min-height:24px; cursor:pointer; }
+.da-value-filter label span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.da-value-filter button { justify-self:end; }
 .da-calculation { margin-top:0; display:flex; flex-wrap:wrap; gap:10px 30px; align-items:center; border-left:3px solid var(--da-green); }
 .da-calculation-inputs { display:flex; flex-wrap:wrap; align-items:flex-end; gap:14px; margin:0; }
 .da-number-input { display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--da-muted); }

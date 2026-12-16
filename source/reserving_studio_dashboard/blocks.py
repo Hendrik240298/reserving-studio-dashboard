@@ -41,11 +41,18 @@ class PlotlyFigure:
 
 @dataclass(frozen=True)
 class TableColumn:
-    """A data-table column and its display format."""
+    """A data-table column, its display format, and optional record filter."""
 
     key: str
     label: str
     value_format: ValueFormat = "text"
+    filter: Literal["values"] | None = field(default=None, kw_only=True)
+
+    def __post_init__(self):
+        if self.filter not in (None, "values"):
+            raise ValueError(f"unknown table filter for {self.key!r}: {self.filter!r}")
+        if self.filter == "values" and self.value_format != "text":
+            raise ValueError(f"the values filter for {self.key!r} requires a text column")
 
 
 @dataclass(frozen=True)

@@ -295,6 +295,7 @@ def _records(surface, identity):
     if surface.number_decimals is not None:
         formats["number"] = f"(,.{surface.number_decimals}f"
     columns = []
+    filter_options = {}
     for column in table.columns:
         definition = {
             "field": column.key,
@@ -305,6 +306,12 @@ def _records(surface, identity):
             "sortable": True,
             "resizable": True,
         }
+        if column.filter == "values":
+            filter_options["enableFilterHandlers"] = True
+            definition["filter"] = {
+                "component": "RsdRecordValueFilter",
+                "doesFilterPass": {"function": "rsdRecordValuePass"},
+            }
         if column.value_format != "text":
             definition["type"] = "numericColumn"
             definition["cellClassRules"] = {
@@ -330,6 +337,7 @@ def _records(surface, identity):
             "rowHeight": 34,
             "headerHeight": 38,
             "suppressCellFocus": False,
+            **filter_options,
         },
         className="da-record-table",
         style={

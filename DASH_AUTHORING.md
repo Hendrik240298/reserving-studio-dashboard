@@ -67,6 +67,10 @@ Derived ratios can be unavailable inside an observed region, for example when a 
 
 Ordinary `DataTable`/`TableColumn` evidence uses Dash AG Grid Community with native Quartz theming, sorting, filtering and resizable flex-width columns. Minimum widths preserve readability and internal scrolling on narrow screens. `MetricGrid`/`Metric` provides headline values. Supply explicit formats and units; keep raw amounts unchanged.
 
+To offer a checkbox filter on a categorical **record** column, pass `TableColumn("status", "Status", filter="values")`. Open the filter from the column header. Search narrows the checklist, not the rows; **Select all** changes only the search matches. Checking or unchecking values applies immediately, and **Reset** clears this column's filter. Missing values and empty strings appear together as **(Blanks)**; zero stays separate.
+
+Use this for columns with a manageable number of distinct values. The list includes all values in the table, even when other column filters hide some rows. If rows are replaced while a filter is active, only the previously selected values pass until you change or reset the selection. This is a browser-only display filter: it does not recalculate other dashboard results. Unconfigured columns keep their existing filters; numeric columns and development triangles do not use the checklist. No Enterprise licence is required.
+
 ## Editable link-ratio triangle
 
 Use `LinkRatioTriangle` on the fitting page and place `editor.results_block()` once, on that page or a separate Results page. It reuses the standard triangle renderer, Plotly figure and records grid. Unlike a tracker selection, an exclusion changes the numerical assumptions.
