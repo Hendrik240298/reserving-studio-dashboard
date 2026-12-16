@@ -1,5 +1,6 @@
 """Exercise the opt-in records filter in the real Community grid."""
 
+import json
 import re
 
 from playwright.sync_api import expect
@@ -68,7 +69,7 @@ def grid_api(page, operation):
     return page.evaluate(f'async id => ({operation})(await dash_ag_grid.getApiAsync(id))', grid_id)
 
 
-def test_search_select_all_and_reset_preserve_hidden_choices():
+def test_search_filters_immediately_and_select_all_touches_only_matches():
     with browser(records_app()) as (page, *_):
         rows = references(page)
         _, popup = open_filter(page)
@@ -82,18 +83,22 @@ def test_search_select_all_and_reset_preserve_hidden_choices():
         select_all = popup.get_by_role('checkbox', name='Select all')
         search.fill('gRoUp')
         expect(options).to_have_count(2)
-        expect(rows).to_have_text(list('ABCDEFG'))
+        expect(rows).to_have_text(list('ABD'))
         select_all.uncheck()
-        expect(rows).to_have_text(list('CEFG'))
+        expect(rows).to_have_count(0)
         options.first.check()
         assert select_all.evaluate('(input) => input.indeterminate')
-        expect(rows).to_have_text(list('BCDEFG'))
+        expect(rows).to_have_text(list('BD'))
+        select_all.check()
+        expect(rows).to_have_text(list('ABD'))
         search.fill('no matching value')
         expect(options).to_have_count(0)
         expect(select_all).to_be_disabled()
-        expect(rows).to_have_text(list('BCDEFG'))
+        expect(rows).to_have_count(0)
 
         search.clear()
+        expect(options).to_have_count(5)
+        expect(rows).to_have_count(0)
         select_all.check()
         expect(rows).to_have_text(list('ABCDEFG'))
         select_all.uncheck()
@@ -117,7 +122,7 @@ def test_values_filter_keyboard_and_reopening():
         select_all = popup.get_by_role('checkbox', name='Select all')
         expect(select_all).to_be_focused()
         page.keyboard.press('Space')
-        expect(references(page)).to_have_text(list('ABDEFG'))
+        expect(references(page)).to_have_count(0)
         page.keyboard.press('Escape')
         expect(popup).not_to_be_visible()
         expect(header).to_be_focused()
@@ -125,6 +130,53 @@ def test_values_filter_keyboard_and_reopening():
         _, popup = open_filter(page)
         expect(popup.get_by_role('searchbox', name='Search values')).to_have_value('')
         expect(popup.get_by_role('checkbox', name='Other', exact=True)).not_to_be_checked()
+
+
+def test_search_selection_round_trips_via_grid_model():
+    with browser(records_app()) as (page, *_):
+        rows = references(page)
+        header, popup = open_filter(page)
+        search = popup.get_by_role('searchbox', name='Search values')
+        search.fill('gRoUp')
+        expect(rows).to_have_text(list('ABD'))
+        expect(header).to_have_class(re.compile(r'\bag-header-cell-filtered\b'))
+        popup.get_by_role('checkbox', name='Group 10', exact=True).uncheck()
+        expect(rows).to_have_text(list('BD'))
+        search.clear()
+        expect(popup.get_by_role('checkbox', name='Other', exact=True)).not_to_be_checked()
+        expect(rows).to_have_text(list('BD'))
+        saved = json.dumps(grid_api(page, 'api => api.getFilterModel()'))
+        search.fill('Other')
+        expect(rows).to_have_text(['C'])
+        grid_api(page, 'api => api.setFilterModel(null)')
+        expect(rows).to_have_text(list('ABCDEFG'))
+        expect(header).not_to_have_class(re.compile(r'\bag-header-cell-filtered\b'))
+        expect(popup.get_by_role('checkbox', name='Other', exact=True)).to_be_checked()
+        search.clear()
+        grid_api(page, f'api => api.setFilterModel({saved})')
+        expect(rows).to_have_text(list('BD'))
+        expect(popup.get_by_role('checkbox', name='Group 2', exact=True)).to_be_checked()
+        expect(popup.get_by_role('checkbox', name='Group 10', exact=True)).not_to_be_checked()
+        expect(search).to_have_value('')
+
+
+def test_editing_search_replaces_matches_and_enter_closes_without_resetting():
+    with browser(records_app()) as (page, *_):
+        rows = references(page)
+        header, popup = open_filter(page)
+        search = popup.get_by_role('searchbox', name='Search values')
+        search.fill('Group')
+        expect(rows).to_have_text(list('ABD'))
+        search.fill('blanks')
+        expect(rows).to_have_text(list('EF'))
+        search.press('Enter')
+        expect(popup).not_to_be_visible()
+        expect(header).to_be_focused()
+        _, popup = open_filter(page)
+        expect(search).to_have_value('')
+        expect(popup.get_by_role('checkbox', name='(Blanks)', exact=True)).to_be_checked()
+        expect(popup.get_by_role('checkbox', name='0', exact=True)).not_to_be_checked()
+        expect(rows).to_have_text(list('EF'))
 
 
 def test_values_filter_updates_options_after_row_replacement():
@@ -141,16 +193,31 @@ def test_values_filter_updates_options_after_row_replacement():
         expect(popup.get_by_role('checkbox', name='Group 2', exact=True)).to_be_checked()
         expect(popup.get_by_role('checkbox', name='New', exact=True)).not_to_be_checked()
         popup.get_by_role('searchbox', name='Search values').fill('New')
-        popup.get_by_role('checkbox', name='Select all').check()
-        expect(rows).to_have_text(['B', 'H'])
+        expect(rows).to_have_text(['H'])
         grid_api(page, '''api => api.setGridOption('rowData', [
             {segment: 'Group 2', ref: 'B', amount: -10},
             {segment: 'New', ref: 'H', amount: 0},
             {segment: 'Other', ref: 'C', amount: 5}
         ])''')
-        expect(rows).to_have_text(['B', 'H'])
+        expect(rows).to_have_text(['H'])
         popup.get_by_role('button', name='Reset').click()
         expect(rows).to_have_text(['B', 'H', 'C'])
+
+
+def test_search_matches_literal_substrings_with_unicode_case_folding():
+    with browser(records_app()) as (page, *_):
+        grid_api(page, '''api => api.setGridOption('rowData', [
+            {segment: 'ΟΣ', ref: 'End'}, {segment: 'σ', ref: 'Lower'},
+            {segment: 'A+B', ref: 'Literal'}, {segment: 'AAAB', ref: 'Not literal'}
+        ])''')
+        _, popup = open_filter(page)
+        search = popup.get_by_role('searchbox', name='Search values')
+        search.fill('Σ')
+        expect(references(page)).to_have_text(['End', 'Lower'])
+        model = grid_api(page, 'api => api.getFilterModel()')
+        assert set(model['segment']['values']) == {'ΟΣ', 'σ'}
+        search.fill('a+b')
+        expect(references(page)).to_have_text(['Literal'])
 
 
 def test_values_filter_distinguishes_literal_blanks_from_missing_values():

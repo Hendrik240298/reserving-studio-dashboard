@@ -5,6 +5,12 @@
     const key = value => value == null || value === "" ? null : value;
     const order = new Intl.Collator(undefined, {numeric: true});
     const blankLabel = "(Blanks)";
+    function matching(options, query) {
+        if (!query) return options;
+        // Match literal text with Unicode case folding, including contextual forms like final sigma.
+        const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "iu");
+        return options.filter(value => pattern.test(value ?? blankLabel));
+    }
     function label(value) {
         if (value === null) return blankLabel;
         return value === blankLabel || value.startsWith('"') ? JSON.stringify(value) : value;
@@ -49,22 +55,36 @@
             api.forEachNode(node => values.add(key(getValue(node))));
             return [...values].sort((a, b) => order.compare(label(a), label(b)));
         }, [api, getValue, rowRevision]);
-        const query = search.trim().toLocaleLowerCase();
-        const visible = options.filter(value => (value ?? blankLabel).toLocaleLowerCase().includes(query));
+        const visible = matching(options, search.trim());
         const selected = new Set(model?.values ?? options);
         const checkedCount = visible.filter(value => selected.has(value)).length;
+
+        // A refresh can temporarily hide options that were explicitly unchecked.
+        const selectionScope = () => [...new Set([...(model?.scope ?? []), ...options])];
         function toggle(values, checked) {
             for (const value of values) {
                 if (checked) selected.add(value);
                 else selected.delete(value);
             }
-            // A refresh can temporarily hide options that were explicitly unchecked.
-            const scope = [...new Set([...(model?.scope ?? []), ...options])];
+            const scope = selectionScope();
             onModelChange(scope.every(option => selected.has(option)) ? null : {values: [...selected], scope});
+        }
+        function searchChanged(text) {
+            setSearch(text);
+            const query = text.trim();
+            if (query) onModelChange({values: matching(options, query), scope: selectionScope()});
         }
         return h("div", {className: "da-value-filter"},
             h("input", {type: "search", "aria-label": "Search values", placeholder: "Search values", value: search, ref: searchInput,
-                onChange: event => setSearch(event.target.value)}),
+                onChange: event => searchChanged(event.target.value),
+                onKeyDown: event => {
+                    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    api.hidePopupMenu();
+                    api.setFocusedHeader(column);
+                }
+            }),
             h("label", null,
                 h("input", {type: "checkbox", checked: visible.length > 0 && checkedCount === visible.length,
                     disabled: visible.length === 0,
