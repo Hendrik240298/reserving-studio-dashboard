@@ -4,7 +4,9 @@ A Python toolkit for actuarial dashboards. Explore loss triangles, track develop
 
 ![Incurred development tracker with a reference band and underwriting-year selector](docs/images/incurred-tracker.png)
 
-*The reference app uses synthetic data. The shaded band is a fixed reference spread, not a confidence interval.*
+*The shaded band is a fixed reference spread, not a confidence interval. All screenshots use synthetic data.*
+
+[More examples](#examples) · [Install](#install) · [Quickstart](#build-your-first-dashboard)
 
 ## Install
 
@@ -72,9 +74,27 @@ Stop the example with Ctrl+C, then run:
 python -m reserving_studio_dashboard.examples.reference --port 8050
 ```
 
-![Link-ratio triangle by underwriting year and development age](docs/images/triangle-analysis.png)
+The reference app also includes a premium tracker, emergence comparisons, reserving results, and a **Components** page where you can change the ultimate multiplier and apply it explicitly. See the [authoring guide](DASH_AUTHORING.md) before wiring in your own model.
 
-Compare observed development with a reference in **Incurred Tracker**, inspect the filterable results grid in **Reserving Results**, or go to **Components** to change the ultimate multiplier and apply it explicitly. The **Actual vs Expected** example uses the previous observed quarterly increment as its expectation. See the [data policy](DATA_POLICY.md) and [authoring guide](DASH_AUTHORING.md) before wiring in your own model.
+## Examples
+
+### Development triangles
+
+Inspect incurred link ratios by underwriting year and development age. Unobserved cells stay blank.
+
+![Incurred link-ratio triangle with development ages across columns and underwriting years down rows](docs/images/triangle-analysis.png)
+
+### Filterable record tables
+
+Review record-level results with sortable columns and optional checkbox filters. This separate example shows a **Status** filter with **Accepted** excluded.
+
+![Synthetic portfolio results table with the Status checklist open and Accepted unchecked](docs/images/record-table.png)
+
+### Diagnostic charts and metric cards
+
+Compare actual quarterly incurred with the previous observed quarterly increment, with totals and variance above the chart.
+
+![Actual versus expected incurred by underwriting year, with summary cards for expected, actual, and variance](docs/images/actual-vs-expected.png)
 
 ## Use it in another project
 
