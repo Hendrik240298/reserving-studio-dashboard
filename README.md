@@ -4,7 +4,7 @@ A Python toolkit for actuarial dashboards. Explore loss triangles, track develop
 
 ![Incurred development tracker with a reference band and underwriting-year selector](docs/images/incurred-tracker.png)
 
-*The shaded band is a fixed reference spread, not a confidence interval. All screenshots use synthetic data.*
+*The shaded band is a fixed reference spread, not a confidence interval. All screenshots use synthetic data.* [How the tracker is wired](#development-trackers)
 
 [More examples](#examples) · [Install](#install) · [Quickstart](#build-your-first-dashboard)
 
@@ -78,23 +78,87 @@ The reference app also includes a premium tracker, emergence comparisons, reserv
 
 ## Examples
 
+The **minimal wiring** below focuses on the toolkit calls behind each screenshot. Supply the named inputs from your own data preparation. The snippets use the `rsd` import from the quickstart, which shows how to place blocks in `Page.blocks` and run the app.
+
+### Development trackers
+
+`prepare_incurred_tracker(choices, context)` is your provider: it returns `rsd.TrackerData` with the cohort series, reference, and band bounds. `underwriting_years` lists the cohort IDs in navigator order. The toolkit supplies the chart and navigator.
+
+```python
+tracker = rsd.development_tracker(
+    "incurred-tracker", "Incurred development", prepare_incurred_tracker,
+    years=underwriting_years,
+    primary_label="Incurred · EUR",
+    first_sparkline_label="Incurred / ultimate",
+)
+```
+
+The [reference app](source/reserving_studio_dashboard/examples/reference.py) also wires the Relative/Absolute and reference-spread controls shown above.
+
 ### Development triangles
 
 Inspect incurred link ratios by underwriting year and development age. Unobserved cells stay blank.
 
 ![Incurred link-ratio triangle with development ages across columns and underwriting years down rows](docs/images/triangle-analysis.png)
 
+`link_ratio_ages` contains the destination ages in months, in ascending order. Each row in `link_ratio_rows` has a `uwy` and string age keys with prepared ratios (`None` for unobserved values).
+
+```python
+columns = [rsd.TableColumn("uwy", "UWY")] + [
+    rsd.TableColumn(str(age), str(age), "number") for age in link_ratio_ages
+]
+ratios = rsd.DataTable(
+    "incurred-link-ratios", "Incurred link ratios", columns, link_ratio_rows,
+)
+ratio_triangle = rsd.triangle(ratios, number_decimals=3)
+```
+
+See the [reference data preparation](source/reserving_studio_dashboard/examples/reference_data.py) for how the demo derives adjacent-age ratios.
+
 ### Filterable record tables
 
-Review record-level results with sortable columns and optional checkbox filters. This separate example shows a **Status** filter with **Accepted** excluded.
+Review record-level results with sortable columns and optional checkbox filters. In the screenshot, **Accepted** was unchecked in the popup, not preset in Python.
 
 ![Synthetic portfolio results table with the Status checklist open and Accepted unchecked](docs/images/record-table.png)
+
+Each row in `portfolio_rows` has `segment`, `uwy`, `change_eur_k` (already in thousands of EUR), and `status`.
+
+```python
+records = rsd.DataTable(
+    "results", "Portfolio results",
+    [
+        rsd.TableColumn("segment", "Segment"),
+        rsd.TableColumn("uwy", "UWY"),
+        rsd.TableColumn("change_eur_k", "Change (EUR k)", "amount"),
+        rsd.TableColumn("status", "Status", filter="values"),
+    ],
+    portfolio_rows,
+)
+```
 
 ### Diagnostic charts and metric cards
 
 Compare actual quarterly incurred with the previous observed quarterly increment, with totals and variance above the chart.
 
 ![Actual versus expected incurred by underwriting year, with summary cards for expected, actual, and variance](docs/images/actual-vs-expected.png)
+
+Supply `actual_vs_expected_figure`, a Plotly figure with two bar series and an actual-minus-expected line, plus `actual_total` and `expected_total` in EUR. The block order puts the cards above the chart.
+
+```python
+diagnostic_blocks = [
+    rsd.MetricGrid([
+        rsd.Metric("Actual − expected · EUR", actual_total - expected_total, "amount"),
+        rsd.Metric("Expected total · EUR", expected_total, "amount"),
+        rsd.Metric("Actual total · EUR", actual_total, "amount"),
+    ]),
+    rsd.PlotlyFigure(
+        "actual-expected-comparison", "Quarterly comparison",
+        actual_vs_expected_figure, style_policy="preserve",
+    ),
+]
+```
+
+See the [reference app](source/reserving_studio_dashboard/examples/reference.py) for the full diagnostic, including the percentage detail beneath the variance card.
 
 ## Use it in another project
 
