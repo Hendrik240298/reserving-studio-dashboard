@@ -2,9 +2,9 @@
 
 A Python toolkit for actuarial dashboards. Explore loss triangles, track development, and review reserving results using reusable Dash components. You supply the data and calculations; the toolkit handles controls, views, and callbacks.
 
-![Incurred development tracker with a reference band and underwriting-year selector](docs/images/incurred-tracker.png)
+![Full Reserving Studio dashboard with the page sidebar expanded, the Incurred Tracker chart, and the underwriting-year navigator](docs/images/dashboard-workspace.png)
 
-*The shaded band is a fixed reference spread, not a confidence interval. All screenshots use synthetic data.* [How the tracker is wired](#development-trackers)
+*The reference dashboard with its navigation sidebar expanded. All screenshots use synthetic data.* [How the tracker is wired](#development-trackers)
 
 [More examples](#examples) · [Install](#install) · [Quickstart](#build-your-first-dashboard)
 
@@ -81,6 +81,10 @@ The reference app also includes a premium tracker, emergence comparisons, reserv
 The **minimal wiring** below focuses on the toolkit calls behind each screenshot. Supply the named inputs from your own data preparation. The snippets use the `rsd` import from the quickstart, which shows how to place blocks in `Page.blocks` and run the app.
 
 ### Development trackers
+
+Compare observed incurred development with a pooled reference, and select an underwriting year to highlight its curve. The shaded band is a fixed reference spread, not a confidence interval.
+
+![Close-up of the incurred development tracker with the 2021 underwriting year selected and a fixed reference band](docs/images/incurred-tracker.png)
 
 `prepare_incurred_tracker(choices, context)` is your provider: it returns `rsd.TrackerData` with the cohort series, reference, and band bounds. `underwriting_years` lists the cohort IDs in navigator order. The toolkit supplies the chart and navigator.
 
@@ -159,6 +163,41 @@ diagnostic_blocks = [
 ```
 
 See the [reference app](source/reserving_studio_dashboard/examples/reference.py) for the full diagnostic, including the percentage detail beneath the variance card.
+
+### Text cards and page layouts
+
+Build a 2×2 layout with two equal-width `Grid` rows. Use `TextBlock` for notes like these, or `KeyValueList` for labelled details. On narrow screens the cards stack in reading order.
+
+![Two aligned rows of cards: Assumptions beside Valuation details, and Interpretation beside Review checklist](docs/images/composed-page.png)
+
+```python
+notes = [
+    rsd.Grid([
+        rsd.TextBlock("Assumptions", [
+            "The reference uses observed cohorts only. Unobserved periods stay blank.",
+        ]),
+        rsd.TextBlock("Valuation details", [
+            "The valuation is as of 30 September 2026. Amounts are shown in EUR.",
+        ]),
+    ], column_percentages=(50, 50)),
+    rsd.Grid([
+        rsd.TextBlock("Interpretation", [
+            "The shaded band shows a fixed reference spread, not a confidence interval.",
+        ]),
+        rsd.TextBlock("Review checklist", [
+            "Compare development in Incurred Tracker, then check individual records in Reserving Results.",
+        ]),
+    ], column_percentages=(50, 50)),
+]
+```
+
+Pass `notes` as `Page.blocks`; each `Grid` supplies one row.
+
+### More building blocks
+
+- [Display controls](DASH_AUTHORING.md#pages-and-building-blocks): dropdowns and segmented choices that switch a view without rerunning the model.
+- [Calculations](DASH_AUTHORING.md#calculations-and-state): numeric assumption inputs and an explicit Calculate action.
+- [Editable link-ratio triangles](DASH_AUTHORING.md#editable-link-ratio-triangle): exclude or restore observations and refit with your own Python function.
 
 ## Use it in another project
 
