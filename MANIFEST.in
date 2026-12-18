@@ -1,5 +1,7 @@
-include ARCHITECTURE.md DASHBOARD_MANIFESTO.md DASHBOARD_TASKS.md DASH_AUTHORING.md
+include AGENTS.md ARCHITECTURE.md DASHBOARD_MANIFESTO.md DASHBOARD_TASKS.md DASH_AUTHORING.md
 include DATA_CONTRACT.md DATA_POLICY.md DESIGN.md
+include docs/index.md docs/quickstart.md docs/integration.md docs/examples.md docs/build-a-review-page.md
+include docs/connect-a-calculation.md docs/edit-link-ratios.md docs/data-and-runtime.md docs/api.md
 include docs/images/incurred-tracker.png docs/images/triangle-analysis.png docs/images/record-table.png docs/images/actual-vs-expected.png
 include docs/images/dashboard-workspace.png docs/images/composed-page.png
 include docs/releases/v*.md

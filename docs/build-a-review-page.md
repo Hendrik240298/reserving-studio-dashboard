@@ -1,0 +1,99 @@
+# Build a review page
+
+A `Page` is a navigation destination, not a model or callback module. Start with blocks in reading order. Wrap them in a `Grid` only when two pieces of evidence need to sit side by side. Use a static block for evidence that never changes while the app is open. Use a `View` when the analyst needs to choose what evidence to see.
+
+## Show records from a DataFrame
+
+`DataTable` accepts a sequence of row mappings rather than a DataFrame. Select the columns deliberately before creating records: every declared column value can go to the browser. The following app shows a Community grid; no AG Grid Enterprise licence is required. Save it as `records.py` and run it with the same environment as the [quickstart](quickstart.md).
+
+```python
+import pandas as pd
+
+import reserving_studio_dashboard as rsd
+
+frame = pd.DataFrame({
+    "uwy": ["2022", "2023", "2024"],
+    "status": ["Accepted", "Review", None],
+    "change_eur": [12_500, 0, None],
+    "loss_ratio": [0.625, 0.0, None],
+})
+columns = [
+    rsd.TableColumn("uwy", "UWY"),
+    rsd.TableColumn("status", "Status", filter="values"),
+    rsd.TableColumn("change_eur", "Change (EUR)", "amount"),
+    rsd.TableColumn("loss_ratio", "Loss ratio", "percent"),
+]
+shown = frame[[column.key for column in columns]].astype(object)
+rows = shown.where(shown.notna(), None).to_dict(orient="records")
+records = rsd.DataTable("records", "Portfolio results", columns, rows)
+app = rsd.create_app(rsd.Dashboard("Results review", "Synthetic motor", [
+    rsd.Page("results", "Results", [records]),
+]))
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8050, debug=False)
+```
+
+The first loss ratio displays as `62.5%`, the second as `0.0%`, and the third as a dash. Numeric filters operate on the underlying values: use `0.625`, not `62.5`, for the first loss ratio. Do not pass preformatted strings to numeric columns.
+
+### Filter a categorical column
+
+Open the **Status** filter from its column header and type `review`. The grid immediately shows only 2023. A non-empty search replaces that column's selection with case-insensitive substring matches. You can refine it with the checkboxes; **Select all** changes only the visible options. **Enter** closes the popup. Clearing the search shows all options without changing the selection; **Reset** clears both the query and the column filter.
+
+The list uses all rows in the grid, even ones hidden by another column filter. Missing values and empty strings share **(Blanks)**; zero stays separate. If the underlying rows change while the filter is active, only previously selected values pass until you change or reset the selection. Use `filter="values"` for text columns with a manageable number of categories. It filters displayed records only, not the data used by other blocks or by your model.
+
+## Show an ordered development triangle
+
+Use `triangle(DataTable(...))` for a chronological, non-sortable triangle rather than a record grid. The first column holds unique, ascending underwriting years (UWYs). Each later column has an increasing positive integer age encoded as a string key, such as `"12"`, with a label such as `"12 months"` or `"12–24"`. Pick one convention for factor column keys and use it consistently in your provider, labels and edit coordinates.
+
+Use `None` for unobserved values; ordinary missing cells must form a trailing region in each row. An observed ratio can still be undefined, for example if the earlier cumulative amount is zero. Keep that value `None` and declare its `(UWY, age-key)` in `unavailable_cells=(("2023", "24"),)`. It shows a dash instead of the blank used for future periods. `amount_scale` divides only the displayed amount; set `amount_unit` to match. `number_decimals` controls `"number"` columns only. Optional `color_scale="column"` compares observed values within each development column, not across the whole triangle.
+
+The [quickstart](quickstart.md) has a complete amount-triangle app. For editable observations, use the [link-ratio workflow](edit-link-ratios.md) instead.
+
+## Compare development by underwriting year
+
+`development_tracker()` is a `View` that builds the chart, selector, highlighting and navigator from prepared `TrackerData`. This example changes the highlighted cohort, not the underlying observations. The primary navigator value is the latest observed incurred amount, not the selected ultimate.
+
+```python
+import reserving_studio_dashboard as rsd
+
+
+def incurred_tracker(_choices, _context):
+    return rsd.TrackerData(
+        ages=(12, 24),
+        series=(
+            rsd.TrackerSeries("2023", (80_000, 125_000), 125_000,
+                              development=(80_000, 125_000)),
+            rsd.TrackerSeries("2024", (90_000, None), 90_000,
+                              development=(90_000, None)),
+        ),
+        x_label="Development age (months)",
+        y_label="Cumulative incurred (EUR)",
+        y_format=",.0f",
+    )
+
+
+tracker = rsd.development_tracker(
+    "incurred", "Incurred development", incurred_tracker,
+    years=("2024", "2023"), primary_label="Latest incurred · EUR",
+    show_ratio=False, first_sparkline_label="Incurred history",
+)
+app = rsd.create_app(rsd.Dashboard("Development review", "Synthetic motor", [
+    rsd.Page("review", "Review", [tracker]),
+]))
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8050, debug=False)
+```
+
+The first year in `years` is selected by default (`2024` here); pass `default_year` to override it. The provider receives a `"uwy"` choice, plus any additional choice keys you declare. Return one series per declared year; vectors align with `ages`, including missing positions. Pass `reference` and, if appropriate, paired `lower` and `upper` bounds on the same basis as the chart. The toolkit does not infer a benchmark, normalization or uncertainty. Compare development durations on the main chart: the navigator sparklines use each series' observed span.
+
+## Add charts, metrics and notes
+
+- Wrap a prepared Plotly figure in `PlotlyFigure`. Use `style_policy="dashboard"` (the default) for shared presentation defaults or `"preserve"` to keep authored styling. The toolkit still manages responsive dimensions. The renderer works on a copy of the input figure.
+- Use `MetricGrid` and `Metric` for totals and ratios. Put units or the denominator in the label or detail. Use `TextBlock` for plain paragraphs and `KeyValueList` for labelled details such as valuation date and currency.
+- Group related cards in `Grid(blocks, column_percentages=(50, 50))`. The weights must be positive, match the number of blocks and sum to 100. On narrow screens the blocks stack in reading order.
+
+For evidence that changes, a provider returns `ViewResult(blocks=...)`. Keep the provider focused on preparing evidence. Do not put an interactive `View`, editor, or native Dash widget inside a provider result. For a bespoke interaction that the standard blocks cannot express, pass `page_panels={"page-id": dash_component}` to `create_app()`. The toolkit appends that panel after the page's blocks; you own its component IDs, callbacks and tests.
+
+See the [example gallery](examples.md) for what these blocks look like together and the [API reference](api.md) for signatures and defaults.

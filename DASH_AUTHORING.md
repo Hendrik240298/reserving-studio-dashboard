@@ -1,5 +1,7 @@
 # Authoring analytical applications
 
+Start with the [user documentation](docs/index.md) for worked examples, task guides and the public API reference. This page retains the original authoring notes and links for maintainers.
+
 ## Start with the example
 
 `source/reserving_studio_dashboard/examples/reference.py` composes eight analytical pages and a Components gallery. Start at `build_dashboard()`. `reference_data.py` contains independently callable preparation functions for incurred/premium trackers, triangles, link ratios, emergence and actual-versus-expected evidence. The numerical sensitivity function is in `sensitivity.py`. Details contains analytical assumptions and portfolio totals, Results contains the native records grid, and Components contains the ultimate-selection example and reusable block samples. The interface does not change the documented synthetic fixture or turn fixed reference spreads into fitted uncertainty.

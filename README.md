@@ -6,7 +6,7 @@ A Python toolkit for actuarial dashboards. Explore loss triangles, track develop
 
 *The reference dashboard with its navigation sidebar expanded. All screenshots use synthetic data.* [How the tracker is wired](#development-trackers)
 
-[More examples](#examples) · [Install](#install) · [Quickstart](#build-your-first-dashboard)
+[Documentation](docs/index.md) · [Integration guide](docs/integration.md) · [More examples](#examples) · [Install](#install) · [Quickstart](#build-your-first-dashboard)
 
 ## Install
 
@@ -74,7 +74,7 @@ Stop the example with Ctrl+C, then run:
 python -m reserving_studio_dashboard.examples.reference --port 8050
 ```
 
-The reference app also includes a premium tracker, emergence comparisons, reserving results, and a **Components** page where you can change the ultimate multiplier and apply it explicitly. See the [authoring guide](DASH_AUTHORING.md) before wiring in your own model.
+The reference app also includes a premium tracker, emergence comparisons, reserving results, and a **Components** page where you can change the ultimate multiplier and apply it explicitly. Take the [reference app tour](docs/examples.md) or [connect your own calculation](docs/connect-a-calculation.md).
 
 ## Examples
 
@@ -195,9 +195,9 @@ Pass `notes` as `Page.blocks`; each `Grid` supplies one row.
 
 ### More building blocks
 
-- [Display controls](DASH_AUTHORING.md#pages-and-building-blocks): dropdowns and segmented choices that switch a view without rerunning the model.
-- [Calculations](DASH_AUTHORING.md#calculations-and-state): numeric assumption inputs and an explicit Calculate action.
-- [Editable link-ratio triangles](DASH_AUTHORING.md#editable-link-ratio-triangle): exclude or restore observations and refit with your own Python function.
+- [Build a review page](docs/build-a-review-page.md): turn prepared data into tables, trackers, charts and cards.
+- [Connect a calculation](docs/connect-a-calculation.md): apply numeric assumptions with an explicit Calculate action.
+- [Build an editable link-ratio workflow](docs/edit-link-ratios.md): exclude or restore observations and refit with your own Python function.
 
 ## Use it in another project
 
@@ -214,7 +214,8 @@ Install the resulting wheel with `python -m pip install /path/to/the.whl` using 
 
 ## Read next
 
-- [Authoring](DASH_AUTHORING.md#pages-and-building-blocks): compose pages, choose evidence blocks and wire an editable link-ratio triangle.
+- [Python API reference](docs/api.md): top-level imports, signatures and defaults.
+- [Data and runtime](docs/data-and-runtime.md): missing values, units, browser state and runtime limits.
 - [Workspace design](DESIGN.md): navigation, controls, analytical density and responsive behaviour.
 - [Architecture](ARCHITECTURE.md): responsibilities and state boundaries.
 - [Data contract](DATA_CONTRACT.md): calendar, measures, units and missingness.
@@ -232,3 +233,5 @@ python -m pytest -q
 ```
 
 Generated wheels and test evidence belong under ignored `build/`.
+
+The [documentation](docs/index.md) is plain Markdown. A site renderer is optional; for a MkDocs preview, point `docs_dir` at `docs/` and use `index.md` as the home page. Keep local-only files (such as `docs/consumer-feedback.md`, if present) out of any published site.

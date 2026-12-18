@@ -1,4 +1,4 @@
-"""Guard the distribution boundary and the actuarial README example."""
+"""Guard the distribution boundary and the documented quickstart."""
 
 import importlib
 import runpy
@@ -30,8 +30,11 @@ def test_distribution_has_one_branded_namespace():
 
 def test_quickstart_switches_between_cumulative_incurred_and_paid():
     script = ROOT / "examples/minimal_dashboard.py"
-    snippet = (ROOT / "README.md").read_text().split("```python\n", 1)[1].split("```", 1)[0]
-    assert snippet.strip() == script.read_text().split("\n\n", 1)[1].strip()
+    expected = script.read_text(encoding="utf-8").split("\n\n", 1)[1].strip()
+    for path in ("README.md", "docs/quickstart.md"):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        snippet = text.split("```python\n", 1)[1].split("```", 1)[0]
+        assert snippet.strip() == expected, path
     app = runpy.run_path(str(script))["app"]
     with browser(app, (1280, 900)) as (page, *_):
         expect(page.get_by_role("heading", name="Cumulative incurred claims")).to_be_visible()
