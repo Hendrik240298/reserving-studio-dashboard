@@ -6,6 +6,8 @@
 
 This standalone example takes a simple mean of the remaining synthetic ratios. The plotted points and records are deliberately small: they illustrate the fit contract, not a reserving method.
 
+Install the toolkit with Python 3.12 or newer as described in the [quickstart](quickstart.md#install). Save the Python block as `edit_link_ratios.py`.
+
 ```python
 from statistics import mean
 
@@ -45,7 +47,13 @@ if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8050, debug=False)
 ```
 
-The initial mean is `1.30000` in the fitted row. Exclude the `1.400` observation and the fitted value becomes `1.20000`; the **Results** page displays the same fit at record-table precision. Exclude the other observation too and the fit fails: the previous evidence remains, with an error message. Restore an observation to get a new successful result.
+Run the file with the same Python environment:
+
+```sh
+python edit_link_ratios.py
+```
+
+Open [127.0.0.1:8050](http://127.0.0.1:8050). The initial mean is `1.30000` in the fitted row. Exclude the `1.400` observation and the fitted value becomes `1.20000`; the **Results** page displays the same fit at record-table precision. Exclude the other observation too and the fit fails: the previous evidence remains, with an error message. Restore an observation to get a new successful result. Stop the app with Ctrl+C.
 
 Use numeric `"number"` age columns. `editable_cells` contains `(UWY, age-key)` strings and may name only observed numeric cells. The fit receives the **complete** exclusion set as a tuple, not the last click. Supply a baseline and, if applicable, the matching `initial_drops`. In the example, Python computes that baseline explicitly; rendering doesn't call `fit`. Mount exactly one `editor.results_block()` on the same or another page. Keep the chart and Results IDs, Results columns and factor-row labels stable across fits. Each factor row must align with the observed and any projected development columns.
 
@@ -57,7 +65,7 @@ The optional controlled workflow uses `LDF` and `Tail` factor rows for the tail-
 
 Supply both an absolute `results` table and a `relative_results` table, with a matching row for each a priori UWY and columns keyed `uwy` and `method` (`"CL"` or `"BF"`). Give each basis its own units, headers and formats; keep that basis's columns stable across fits. Return `method_values[uwy][method]` for **both** methods, with precomputed selected-field values keyed by their Results column keys. A basis or method switch displays your precomputed output without fitting again.
 
-Use distinct keys for method-dependent values in different units, for example `reserve_eur` in the absolute table and `reserve_share` in the relative table. The same method mapping is applied to either basis, so reusing one key for both would overwrite both cells with the same value. For example, with synthetic premium of EUR 100,000, one year's mapping could be:
+Use distinct keys for method-dependent values in different units, for example `reserve_eur` in the absolute table and `reserve_share` in the relative table. The same method mapping is applied to either basis, so reusing one key for both would overwrite both cells with the same value. The following fragment belongs in a controlled fit, not a standalone app. With synthetic premium of EUR 100,000, one year's mapping could be:
 
 ```python
 method_values = {

@@ -1,12 +1,20 @@
 # Reserving Studio Dashboard
 
-A Python toolkit for actuarial dashboards. Explore loss triangles, track development, and review reserving results using reusable Dash components. You supply the data and calculations; the toolkit handles controls, views, and callbacks.
+Build polished actuarial dashboards by composing Python blocks. Explore loss triangles, track development, and review reserving results without writing frontend code for standard layouts and interactions. You supply the data and calculations; the toolkit handles layout, styling, and callbacks.
 
 ![Full Reserving Studio dashboard with the page sidebar expanded, the Incurred Tracker chart, and the underwriting-year navigator](docs/images/dashboard-workspace.png)
 
 *The reference dashboard with its navigation sidebar expanded. All screenshots use synthetic data.* [How the tracker is wired](#development-trackers)
 
 [Documentation](docs/index.md) · [Integration guide](docs/integration.md) · [More examples](#examples) · [Install](#install) · [Quickstart](#build-your-first-dashboard)
+
+## Why this toolkit exists
+
+This project started with a dashboard frontend that had grown to roughly 5,000 lines. It worked, but the code was hard to read, change, and maintain.
+
+The goal is for the Python code to read like the dashboard itself: on this page, put a tracker next to a summary, with a table below. A colleague should be able to see what goes where and move or add a standard block without tracing frontend callbacks or changing CSS. The shared frontend code lives in the toolkit, so each dashboard can focus on the analysis.
+
+See [how to compose pages with rows and columns](docs/build-a-review-page.md#compose-pages-with-rows-and-columns) for a runnable example.
 
 ## Install
 
@@ -220,18 +228,11 @@ Install the resulting wheel with `python -m pip install /path/to/the.whl` using 
 - [Architecture](ARCHITECTURE.md): responsibilities and state boundaries.
 - [Data contract](DATA_CONTRACT.md): calendar, measures, units and missingness.
 - [Data policy](DATA_POLICY.md): example and validation inputs.
-- [Principles](DASHBOARD_MANIFESTO.md): product and engineering standards.
+- [Vision and design principles](docs/vision.md): what should be easy to author and where the toolkit stops.
 - [Roadmap](DASHBOARD_TASKS.md): current capabilities and open work.
 
 ## Development
 
-```sh
-python -m pip install -e '.[test]'
-python -m playwright install chromium
-python -m ruff check .
-python -m pytest -q
-```
-
-Generated wheels and test evidence belong under ignored `build/`.
+See [Develop the toolkit](docs/contributing.md) for the editable install, source map, test commands and packaging checks.
 
 The [documentation](docs/index.md) is plain Markdown. A site renderer is optional; for a MkDocs preview, point `docs_dir` at `docs/` and use `index.md` as the home page. Keep local-only files (such as `docs/consumer-feedback.md`, if present) out of any published site.

@@ -6,6 +6,8 @@ If you are building a dashboard in a separate project, start here. You can choos
 2. Import public objects from `reserving_studio_dashboard`, as listed in the [Python API reference](api.md). Compose `Dashboard` → `Page` → blocks, then pass the dashboard definition to `create_app()`. Follow the [quickstart](quickstart.md) for a complete app.
 3. Choose the simplest block that does the job. Keep data preparation and model functions in the consumer project. Test the returned evidence in Python, then check one representative interaction in the browser with synthetic data.
 
+For an example with two pages, a side-by-side row and a full-width table, see [Compose pages with rows and columns](build-a-review-page.md#compose-pages-with-rows-and-columns). To work on the package itself, use the [contributor guide](contributing.md).
+
 ## Choose a building block
 
 | Need | Use | Contract and limits |

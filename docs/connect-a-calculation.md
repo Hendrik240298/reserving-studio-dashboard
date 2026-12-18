@@ -6,6 +6,8 @@ Use `Calculation` when an assumption should change the model only after an analy
 
 This standalone app multiplies a synthetic baseline ultimate of EUR 100,000. The callback returns a small approved result summary. The view reads that summary without recalculating it.
 
+Install the toolkit as described in the [quickstart](quickstart.md#install), then save the Python block as `calculation.py`.
+
 ```python
 import reserving_studio_dashboard as rsd
 
@@ -35,7 +37,11 @@ if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8050, debug=False)
 ```
 
-Run the file and open the app on port 8050. The card initially shows `100,000`. Set **Multiplier** to `1.2` and leave the field: the value stays unchanged until you click **Calculate**, then becomes `120,000`. Reloading the tab restores the initial state.
+```sh
+python calculation.py
+```
+
+Open [127.0.0.1:8050](http://127.0.0.1:8050). The card initially shows `100,000`. Set **Multiplier** to `1.2` and leave the field: the value stays unchanged until you click **Calculate**, then becomes `120,000`. Reloading the tab restores the initial state. Stop the app with Ctrl+C.
 
 ## Decide what to share between views
 

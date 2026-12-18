@@ -2,9 +2,13 @@
 
 A `Page` is a navigation destination, not a model or callback module. Start with blocks in reading order. Wrap them in a `Grid` only when two pieces of evidence need to sit side by side. Use a static block for evidence that never changes while the app is open. Use a `View` when the analyst needs to choose what evidence to see.
 
+For a complete example of placing blocks beside and below one another, see [Compose pages with rows and columns](#compose-pages-with-rows-and-columns). For a list of the available blocks and when to choose each one, see the [integration guide](integration.md#choose-a-building-block).
+
 ## Show records from a DataFrame
 
-`DataTable` accepts a sequence of row mappings rather than a DataFrame. Select the columns deliberately before creating records: every declared column value can go to the browser. The following app shows a Community grid; no AG Grid Enterprise licence is required. Save it as `records.py` and run it with the same environment as the [quickstart](quickstart.md).
+`DataTable` accepts a sequence of row mappings rather than a DataFrame. Select the columns deliberately before creating records: every declared column value can go to the browser. The following app shows a Community grid; no AG Grid Enterprise licence is required. Use the Python environment from the [quickstart](quickstart.md#install) for the examples on this page. Run one at a time: they all use [127.0.0.1:8050](http://127.0.0.1:8050). Stop each app with Ctrl+C before starting another.
+
+Save the Python block as `records.py`.
 
 ```python
 import pandas as pd
@@ -34,6 +38,10 @@ if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8050, debug=False)
 ```
 
+```sh
+python records.py
+```
+
 The first loss ratio displays as `62.5%`, the second as `0.0%`, and the third as a dash. Numeric filters operate on the underlying values: use `0.625`, not `62.5`, for the first loss ratio. Do not pass preformatted strings to numeric columns.
 
 ### Filter a categorical column
@@ -53,6 +61,8 @@ The [quickstart](quickstart.md) has a complete amount-triangle app. For editable
 ## Compare development by underwriting year
 
 `development_tracker()` is a `View` that builds the chart, selector, highlighting and navigator from prepared `TrackerData`. This example changes the highlighted cohort, not the underlying observations. The primary navigator value is the latest observed incurred amount, not the selected ultimate.
+
+Save the Python block as `tracker.py`.
 
 ```python
 import reserving_studio_dashboard as rsd
@@ -86,7 +96,46 @@ if __name__ == "__main__":
     app.run(host="127.0.0.1", port=8050, debug=False)
 ```
 
+```sh
+python tracker.py
+```
+
 The first year in `years` is selected by default (`2024` here); pass `default_year` to override it. The provider receives a `"uwy"` choice, plus any additional choice keys you declare. Return one series per declared year; vectors align with `ages`, including missing positions. Pass `reference` and, if appropriate, paired `lower` and `upper` bounds on the same basis as the chart. The toolkit does not infer a benchmark, normalization or uncertainty. Compare development durations on the main chart: the navigator sparklines use each series' observed span.
+
+## Compose pages with rows and columns
+
+Use a `Page` for each destination in the sidebar. On a page, `blocks` run top to bottom. A `Grid` makes one row: its children appear side by side on a wide screen and stack in the same order on a narrow screen. Put a block directly after a `Grid` to make it full width below that row, or add another `Grid` for a second row. The standard shell uses sidebar navigation rather than horizontal tabs. These layouts need no Dash callbacks, HTML, CSS, or JavaScript in your app.
+
+Save this example as `layout.py`. The **Overview** page puts context on the left and a metric on the right, with a record table below. **Notes** is a separate destination.
+
+```python
+import reserving_studio_dashboard as rsd
+
+context = rsd.KeyValueList("Valuation", [("Date", "2024-12-31"), ("Currency", "EUR")])
+metrics = rsd.MetricGrid([rsd.Metric("Incurred (EUR)", 205_000, "amount")])
+records = rsd.DataTable(
+    "portfolio-records", "Incurred by underwriting year",
+    [rsd.TableColumn("uwy", "UWY"), rsd.TableColumn("incurred", "Incurred (EUR)", "amount")],
+    [{"uwy": "2023", "incurred": 125_000}, {"uwy": "2024", "incurred": 80_000}],
+)
+overview = rsd.Page("overview", "Overview", [
+    rsd.Grid([context, metrics], column_percentages=(40, 60)),
+    records,
+])
+notes = rsd.Page("notes", "Notes", [
+    rsd.TextBlock("Review scope", ["All records are synthetic."]),
+])
+app = rsd.create_app(rsd.Dashboard("Portfolio review", "Synthetic motor", [overview, notes]))
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8050, debug=False)
+```
+
+```sh
+python layout.py
+```
+
+Most layouts can use these same building blocks. Only reach for a native Dash `page_panels` extension if you need a custom control the toolkit does not provide; it is not needed to position standard evidence.
 
 ## Add charts, metrics and notes
 

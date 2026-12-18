@@ -3,7 +3,7 @@
 This is a standalone analytical dashboard toolkit.
 
 - **Using the toolkit in another project:** Start with the [integration guide](docs/integration.md). Check the consumer's installed version, then use the linked examples and [public API reference](docs/api.md). Do not read through toolkit internals unless you need to resolve a version mismatch or a behavior the docs do not cover.
-- **Maintaining this repository:** Read [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_POLICY.md](DATA_POLICY.md) and the relevant source/tests before editing.
+- **Maintaining this repository:** Start with the [contributor guide](docs/contributing.md) for setup, source locations and verification. Read [README.md](README.md), [ARCHITECTURE.md](ARCHITECTURE.md), [DATA_POLICY.md](DATA_POLICY.md) and the relevant source/tests before editing.
 
 Use `reserving-studio` as the product brand. Demonstration portfolio identities remain neutral and synthetic.
 

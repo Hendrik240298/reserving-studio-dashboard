@@ -47,6 +47,31 @@ def test_documented_tracker_highlights_the_selected_year():
         expect(selected).to_contain_text("2023")
 
 
+def test_documented_layout_places_a_full_width_table_below_a_responsive_row():
+    app = documented_app("build-a-review-page.md", 2)
+    with browser(app, (1280, 900)) as (page, *_):
+        overview = page.locator(".da-page:not([hidden])")
+        row = overview.locator(".da-grid")
+        table = overview.locator(".da-card").filter(has=page.get_by_role(
+            "heading", name="Incurred by underwriting year",
+        ))
+        left, right = row.locator(":scope > div").evaluate_all(
+            "nodes => nodes.map(node => node.getBoundingClientRect().toJSON())"
+        )
+        row_box, table_box = row.bounding_box(), table.bounding_box()
+        assert left["x"] < right["x"] and left["y"] == right["y"]
+        assert row_box and table_box
+        assert table_box["y"] >= row_box["y"] + row_box["height"]
+        assert abs(table_box["width"] - row_box["width"]) <= 1
+        page.set_viewport_size({"width": 600, "height": 900})
+        page.wait_for_function("""() => {
+            const [a, b] = document.querySelector('.da-page:not([hidden]) .da-grid').children;
+            return b.getBoundingClientRect().y >= a.getBoundingClientRect().bottom;
+        }""")
+        notes = navigate(page, "Notes")
+        expect(notes.get_by_role("heading", name="Review scope")).to_be_visible()
+
+
 def test_documented_calculation_requires_an_explicit_action():
     app = documented_app("connect-a-calculation.md")
     with browser(app) as (page, *_):
