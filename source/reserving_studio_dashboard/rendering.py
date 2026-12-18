@@ -383,7 +383,7 @@ def _evidence_figure(block, identifier, *, selected=None, trace_indices=None):
 
 
 def render_block(
-    block, namespace="", *, show_title=True, selected=None, trace_indices=None
+    block, namespace="", *, show_title=True, selected=None, trace_indices=None, bind_triangle=None
 ):
     validate_evidence(block)
     if isinstance(block, (LinkRatioTriangle, _LinkRatioResults, _LinkRatioApriori, _LinkRatioEmergence)):
@@ -443,11 +443,18 @@ def render_block(
         surface = block if isinstance(block, TableSurface) else TableSurface(block)
         table = surface.table
         identifier = _evidence_id(namespace, "table", table.id)
-        body = (
-            _triangle(surface, show_caption=not show_title)
-            if surface.triangular
-            else _records(surface, identifier)
-        )
+        if surface.cell_details and bind_triangle is not None:
+            from .triangle_details import detail_cell, detail_dialog
+
+            body = detail_dialog(
+                _triangle(surface, show_caption=not show_title, cell_content=detail_cell(surface.cell_details)),
+                table,
+                bind_triangle(table.id),
+            )
+        elif surface.triangular:
+            body = _triangle(surface, show_caption=not show_title)
+        else:
+            body = _records(surface, identifier)
         return _card(
             table.title,
             (
@@ -481,7 +488,7 @@ def render_block(
         return html.Div(
             [
                 html.Div(
-                    render_block(child, namespace),
+                    render_block(child, namespace, bind_triangle=bind_triangle),
                     style={"minWidth": 0},
                 )
                 for child in block.blocks
@@ -570,7 +577,7 @@ def _compact_amount(value):
     return f"({text})" if value < 0 else text
 
 
-def render_result(result, block, choices):
+def render_result(result, block, choices, *, bind_triangle=None):
     if not isinstance(result, ViewResult):
         raise ValueError("Provider must return ViewResult")
 
@@ -603,6 +610,7 @@ def render_result(result, block, choices):
             trace_indices=result.trace_indices
             if isinstance(item, PlotlyFigure)
             else None,
+            bind_triangle=bind_triangle,
         )
         for item in items
     ]

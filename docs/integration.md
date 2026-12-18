@@ -2,7 +2,7 @@
 
 If you are building a dashboard in a separate project, start here. You can choose components and wire a first app without reading toolkit internals.
 
-1. Check the consumer's installed version with `python -m pip show reserving-studio-dashboard`. This guide describes `0.3.0`. Pin the intended release artifact in the consumer; pointing at this repository for documentation does not install or upgrade the package.
+1. Check the consumer's installed version with `python -m pip show reserving-studio-dashboard`. This guide describes `0.4.0`. Pin the intended release artifact in the consumer; pointing at this repository for documentation does not install or upgrade the package.
 2. Import public objects from `reserving_studio_dashboard`, as listed in the [Python API reference](api.md). Compose `Dashboard` → `Page` → blocks, then pass the dashboard definition to `create_app()`. Follow the [quickstart](quickstart.md) for a complete app.
 3. Choose the simplest block that does the job. Keep data preparation and model functions in the consumer project. Test the returned evidence in Python, then check one representative interaction in the browser with synthetic data.
 
@@ -14,6 +14,7 @@ For an example with two pages, a side-by-side row and a full-width table, see [C
 | --- | --- | --- |
 | Sort or filter individual records | `DataTable` + `TableColumn` | Supply row mappings, not a DataFrame. `filter="values"` is for text columns. Record filters do not change the model or other blocks. [Records example](build-a-review-page.md#show-records-from-a-dataframe) |
 | Inspect a chronological development table | `triangle(DataTable(...))` | Give it ordered UWYs and age columns. Not a sortable record grid. Scaling is display-only. [Triangle rules](build-a-review-page.md#show-an-ordered-development-triangle) |
+| Explain a triangle value with its input rows | `triangle(..., cell_details=...)` | Supply a `DataTable` per clickable cell. RSD loads only the selected detail table and keeps the supplied row order. [Drill-down example](build-a-review-page.md#add-cell-details-to-a-triangle) |
 | Show a chart, KPI, note or labelled detail | `PlotlyFigure`, `MetricGrid`, `TextBlock`, `KeyValueList` | Supply the evidence yourself. Use `Grid` for items that belong side by side. [Chart and layout guide](build-a-review-page.md#add-charts-metrics-and-notes) |
 | Switch the displayed measure, basis or cohort | `View` + `Choice`, or `development_tracker()` for cohorts | `View` calls a Python provider with `(choices, context)` and renders its `ViewResult`. The tracker helper takes a provider returning `TrackerData`. These paths do not call the explicit model calculation. [Tracker example](build-a-review-page.md#compare-development-by-underwriting-year) |
 | Apply assumptions only on a button click | `Calculation` + `NumberInput` | `calculate(assumptions)` returns a bounded JSON result dictionary. Views read the last approved context. [Calculation example](connect-a-calculation.md) |

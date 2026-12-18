@@ -8,10 +8,10 @@ Use Python 3.12 or newer in an activated environment. Use the same `python` to i
 
 ### From a release
 
-Download `reserving_studio_dashboard-0.3.0-py3-none-any.whl` from the [v0.3.0 release](https://github.com/Hendrik240298/reserving-studio-dashboard/releases/tag/v0.3.0). Run this in the download directory:
+Download `reserving_studio_dashboard-0.4.0-py3-none-any.whl` from [GitHub Releases](https://github.com/Hendrik240298/reserving-studio-dashboard/releases). Run this in the download directory:
 
 ```sh
-python -m pip install ./reserving_studio_dashboard-0.3.0-py3-none-any.whl
+python -m pip install ./reserving_studio_dashboard-0.4.0-py3-none-any.whl
 ```
 
 ### From a source checkout

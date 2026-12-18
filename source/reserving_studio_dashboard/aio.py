@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import json
 import logging
+from functools import partial
 
 from dash import ALL, MATCH, Input, Output, State, ctx, dcc, html, no_update
 
 logger = logging.getLogger(__name__)
 
 
-def register_view_callbacks(app, views):
+def register_view_callbacks(app, views, *, bind_triangle=None):
     """Register reusable callbacks against this app's own immutable definitions."""
     from .model import validate_choices, validate_context
     from .rendering import render_result, tracker_update
@@ -98,8 +99,12 @@ def register_view_callbacks(app, views):
             # Validation also takes a JSON-deep copy; providers cannot mutate
             # an app loader's shared prepared context or the request payload.
             approved = validate_context({} if approved is None else approved)
+            bind = (
+                partial(bind_triangle, view=block.id, choices=choices.copy(), context=context)
+                if bind_triangle is not None else None
+            )
             result = block.provider(choices, approved)
-            body = render_result(result, block, choices)
+            body = render_result(result, block, choices, bind_triangle=bind)
             revision_loader = getattr(app, "_da_revision_loader", None)
             revision = str(revision_loader(context)) if revision_loader else None
             if result.rows and len(result.blocks) == 1:

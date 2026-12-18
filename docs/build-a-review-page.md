@@ -56,7 +56,7 @@ Use `triangle(DataTable(...))` for a chronological, non-sortable triangle rather
 
 Use `None` for unobserved values; ordinary missing cells must form a trailing region in each row. An observed ratio can still be undefined, for example if the earlier cumulative amount is zero. Keep that value `None` and declare its `(UWY, age-key)` in `unavailable_cells=(("2023", "24"),)`. It shows a dash instead of the blank used for future periods. `amount_scale` divides only the displayed amount; set `amount_unit` to match. `number_decimals` controls `"number"` columns only. Optional `color_scale="column"` compares observed values within each development column, not across the whole triangle.
 
-The [quickstart](quickstart.md) has a complete amount-triangle app. For editable observations, use the [link-ratio workflow](edit-link-ratios.md) instead.
+The [quickstart](quickstart.md) has a complete amount-triangle app. To show input records behind a value, [add cell details](#add-cell-details-to-a-triangle). For editable observations, use the [link-ratio workflow](edit-link-ratios.md) instead.
 
 ## Compare development by underwriting year
 
@@ -102,6 +102,8 @@ python tracker.py
 
 The first year in `years` is selected by default (`2024` here); pass `default_year` to override it. The provider receives a `"uwy"` choice, plus any additional choice keys you declare. Return one series per declared year; vectors align with `ages`, including missing positions. Pass `reference` and, if appropriate, paired `lower` and `upper` bounds on the same basis as the chart. The toolkit does not infer a benchmark, normalization or uncertainty. Compare development durations on the main chart: the navigator sparklines use each series' observed span.
 
+Each native tracker is its own `View`, with independent controls. For a common choice across two charts, use a single `View` that returns a `Grid` of two `PlotlyFigure` blocks; this does not add native tracker navigators. If switching between populations is enough, add a Full / Attritional `Choice` to one native tracker instead. Do not nest trackers inside a `ViewResult`.
+
 ## Compose pages with rows and columns
 
 Use a `Page` for each destination in the sidebar. On a page, `blocks` run top to bottom. A `Grid` makes one row: its children appear side by side on a wide screen and stack in the same order on a narrow screen. Put a block directly after a `Grid` to make it full width below that row, or add another `Grid` for a second row. The standard shell uses sidebar navigation rather than horizontal tabs. These layouts need no Dash callbacks, HTML, CSS, or JavaScript in your app.
@@ -146,3 +148,63 @@ Most layouts can use these same building blocks. Only reach for a native Dash `p
 For evidence that changes, a provider returns `ViewResult(blocks=...)`. Keep the provider focused on preparing evidence. Do not put an interactive `View`, editor, or native Dash widget inside a provider result. For a bespoke interaction that the standard blocks cannot express, pass `page_panels={"page-id": dash_component}` to `create_app()`. The toolkit appends that panel after the page's blocks; you own its component IDs, callbacks and tests.
 
 See the [example gallery](examples.md) for what these blocks look like together and the [API reference](api.md) for signatures and defaults.
+
+## Add cell details to a triangle
+
+Since `0.4.0`, `triangle()` accepts a mapping of `(UWY, development-age key)` to a prepared `DataTable`. Use strings for both keys: `("2023", "24")`, not `("2023", "24 months")`. The detail table's `description` can explain what the rows show. Only observed numeric cells with a mapping entry open a dialog; a zero may have detail, but a future or unavailable cell cannot. No frontend code or separate detail provider is required.
+
+```python
+import reserving_studio_dashboard as rsd
+
+triangle_columns = (
+    rsd.TableColumn("uwy", "UWY"),
+    rsd.TableColumn("12", "12 months", "amount"),
+    rsd.TableColumn("24", "24 months", "amount"),
+)
+prepared = {
+    "Cumulative": {
+        "total_at_24": 125_000,
+        "column": "Cumulative incurred (EUR)",
+        "note": "Cumulative incurred by claim through 24 months.",
+        "rows": [{"claim": "Synthetic A", "amount": 80_000}, {"claim": "Synthetic B", "amount": 45_000}],
+    },
+    "Incremental": {
+        "total_at_24": 30_000,
+        "column": "Movement (EUR)",
+        "note": "Signed incurred movements by claim from 12 to 24 months, ranked by absolute movement.",
+        "rows": [{"claim": "Synthetic A", "amount": -5_000}, {"claim": "Synthetic B", "amount": 35_000}],
+    },
+}
+
+
+def incurred(choices, _context):
+    basis = choices["basis"]
+    selected = prepared[basis]
+    table = rsd.DataTable(
+        "incurred", f"{basis} incurred (EUR)", triangle_columns,
+        [{"uwy": "2023", "12": 95_000, "24": selected["total_at_24"]}],
+    )
+    inputs = rsd.DataTable(
+        "claim-inputs", "Claim inputs",
+        [rsd.TableColumn("claim", "Claim"), rsd.TableColumn("amount", selected["column"], "amount")],
+        sorted(selected["rows"], key=lambda row: abs(row["amount"]), reverse=True),
+        description=selected["note"],
+    )
+    return rsd.ViewResult([rsd.triangle(table, cell_details={("2023", "24"): inputs})])
+
+
+view = rsd.View(
+    "claims-view", "Incurred development", incurred,
+    controls=[rsd.Choice("basis", "Basis", tuple(prepared), "Cumulative", presentation="segmented")],
+)
+app = rsd.create_app(rsd.Dashboard("Triangle review", "Synthetic motor", [
+    rsd.Page("development", "Development", [view]),
+]))
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=8050, debug=False)
+```
+
+Save as `triangle_details.py`, run `python triangle_details.py`, and open [127.0.0.1:8050](http://127.0.0.1:8050). In **Cumulative**, open **125,000** to see cumulative incurred by claim. Close the dialog (or press **Escape**), switch to **Incremental**, and open **30,000** at the same coordinate to see signed movements. Synthetic B now comes first. The dialog preserves whatever row order you supply; it does not sort or filter interactively. To start from a DataFrame, sort it before the [row conversion](#show-records-from-a-dataframe).
+
+For a static triangle, pass the mapping directly. For a `View`, return the triangle and the matching mapping together, as above. Prepare or group the input rows before serving the app. A click reuses the provider for the displayed choices and approved snapshot, so keep it safe to call again and return prepared evidence rather than refitting or looking up a moving “latest” valuation. The browser receives only the selected cell's input table.

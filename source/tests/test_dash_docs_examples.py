@@ -87,6 +87,24 @@ def test_documented_calculation_requires_an_explicit_action():
         expect(page.get_by_text("100,000", exact=True)).to_be_visible()
 
 
+def test_documented_triangle_cell_uses_the_selected_basis_and_row_order():
+    app = documented_app("build-a-review-page.md", 3)
+    with browser(app) as (page, *_):
+        for basis, total, column, values in (
+            ("Cumulative", "125,000", "Cumulative incurred (EUR)", ["Synthetic A", "80,000", "Synthetic B", "45,000"]),
+            ("Incremental", "30,000", "Movement (EUR)", ["Synthetic B", "35,000", "Synthetic A", "(5,000)"]),
+            ("Cumulative", "125,000", "Cumulative incurred (EUR)", ["Synthetic A", "80,000", "Synthetic B", "45,000"]),
+        ):
+            page.get_by_role("option", name=basis, exact=True).click(timeout=5_000)
+            page.get_by_role("button", name=f"Details for UWY 2023, 24 months: {total}").click()
+            dialog = page.get_by_role("dialog", name=f"{basis} incurred (EUR) · UWY 2023 · 24 months")
+            details = dialog.get_by_role("table", name="Claim inputs")
+            expect(details.get_by_role("columnheader", name=column)).to_be_visible()
+            expect(details.get_by_role("cell")).to_have_text(values)
+            dialog.get_by_role("button", name="Close").click()
+            expect(dialog).to_be_hidden()
+
+
 def test_documented_link_ratio_editor_updates_and_keeps_last_good_fit():
     app = documented_app("edit-link-ratios.md")
     with browser(app) as (page, *_):

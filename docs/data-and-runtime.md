@@ -20,6 +20,7 @@ A figure, chart band, record table and metric placed together should agree on va
 | Action | What changes |
 | --- | --- |
 | Change a `Choice` or select a tracker year | A view prepares a display result from the current inputs; the explicit model calculation does not run. |
+| Open an input table from a read-only triangle cell | The server sends only that cell's prepared detail. In a `View`, it calls the display provider again against the rendered choices and approved context; it does not rerun the model. |
 | Sort or filter a record grid | Only that grid's display changes in the browser. |
 | Edit `NumberInput` values, then click Calculate | Edits alone do not compute. A successful calculate call replaces the browser's approved context and views refresh independently. |
 | Change an exclusion, fit choice, tail setting or a priori value in a controlled editor | The editor submits a complete draft and requests its own fit. Only a response for the current edit can replace the fitted evidence. |

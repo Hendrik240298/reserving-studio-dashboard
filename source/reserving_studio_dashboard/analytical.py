@@ -37,6 +37,7 @@ def triangle(
     color_scale=None,
     number_decimals=None,
     unavailable_cells=(),
+    cell_details=None,
 ) -> TableSurface:
     """Chronological evidence with display-only scaling, precision and colors.
 
@@ -45,6 +46,7 @@ def triangle(
     ``unavailable_cells`` is a tuple of (UWY, age) string coordinates for observed
     but missing derived values, e.g. a ratio with a zero denominator. These show
     an em dash; undeclared missing cells must still form a trailing future region.
+    ``cell_details`` maps observed (UWY, age) string coordinates to DataTables.
     """
     surface = TableSurface(
         table,
@@ -54,6 +56,7 @@ def triangle(
         color_scale=color_scale,
         number_decimals=number_decimals,
         unavailable_cells=unavailable_cells,
+        cell_details=cell_details,
     )
     validate_evidence(surface)
     return surface

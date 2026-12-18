@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reserving-studio-dashboard"
-version = "0.3.0"
+version = "0.4.0"
 description = "Reusable Python dashboard components for actuarial analysis and reserving"
 readme = "README.md"
 license = "MIT"
@@ -13,6 +13,7 @@ requires-python = ">=3.12"
 dependencies = [
   "dash>=4.4.1,<5",
   "dash-ag-grid>=35.3,<36",
+  "flask>=1.0.4",
   "plotly>=6.9,<7",
   "pandas>=2.3,<3",
   "itsdangerous>=2.2,<3",

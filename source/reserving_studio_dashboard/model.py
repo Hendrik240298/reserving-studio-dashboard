@@ -38,6 +38,7 @@ class TableSurface:
     color_scale: str | None = dataclass_field(default=None, kw_only=True)
     number_decimals: int | None = dataclass_field(default=None, kw_only=True)
     unavailable_cells: tuple[tuple[str, str], ...] = dataclass_field(default=(), kw_only=True)
+    cell_details: Mapping[tuple[str, str], DataTable] | None = dataclass_field(default=None, kw_only=True)
 
 
 Cell = tuple[str, str]
@@ -360,7 +361,10 @@ def validate_evidence(block, path="block", seen=None):
             raise ValueError(f"{path}: unavailable_cells requires a triangle")
         if len(set(unavailable)) != len(unavailable):
             raise ValueError(f"{path}: unavailable_cells must be unique")
-        rows_by_year = {str(row[keys[0]]): row for row in block.table.rows} if unavailable else {}
+        details = block.cell_details
+        if details is not None and (not block.triangular or not isinstance(details, Mapping)):
+            raise ValueError(f"{path}: cell_details requires a triangle and a mapping")
+        rows_by_year = {str(row[keys[0]]): row for row in block.table.rows} if unavailable or details else {}
         numeric_keys = {c.key for c in block.table.columns[1:] if c.value_format != "text"}
         for year, age in unavailable:
             if year not in rows_by_year or age not in numeric_keys:
@@ -368,6 +372,19 @@ def validate_evidence(block, path="block", seen=None):
             value = rows_by_year[year].get(age)
             if not (value is None or value is pd.NA or (isinstance(value, (float, Decimal)) and math.isnan(value))):
                 raise ValueError(f"{path}: unavailable_cells must contain missing values")
+
+        for cell, detail in (details or {}).items():
+            if type(cell) is not tuple or len(cell) != 2 or any(type(k) is not str for k in cell):
+                raise ValueError(f"{path}: cell_details keys must be (UWY, age) string pairs")
+            year, age = cell
+            value = rows_by_year.get(year, {}).get(age)
+            if (
+                age not in numeric_keys or value is None or value is pd.NA
+                or (isinstance(value, (float, Decimal)) and math.isnan(value))
+            ):
+                raise ValueError(f"{path}: cell_details requires observed numeric cells: {cell!r}")
+            if not isinstance(detail, DataTable):
+                raise ValueError(f"{path}: cell_details values must be DataTables: {cell!r}")
 
         for row in block.table.rows:
             missing = False

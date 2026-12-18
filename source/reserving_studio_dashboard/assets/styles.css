@@ -89,6 +89,22 @@ dd { margin:0; overflow-wrap:anywhere; }
 .da-development-table th:first-child,.da-development-table td:first-child { position:sticky; left:0; background:var(--da-table-head); z-index:1; text-align:left; font-weight:600; }
 .da-development-table thead th:first-child { z-index:3; }
 .da-development-table td.da-future { background:#fafafa; border-right-color:transparent; }
+.da-cell-detail-button { border:0; border-radius:3px; padding:0; font:inherit; color:inherit; background:none; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+.da-cell-detail-button:hover { color:var(--da-green); }
+.da-cell-detail-button:focus-visible { outline:2px solid var(--da-green); outline-offset:3px; }
+.da-cell-detail-dialog { width:min(940px,calc(100% - 32px)); max-height:calc(100dvh - 32px); margin:auto; padding:16px; border:1px solid var(--da-border); border-radius:var(--da-table-radius); background:var(--da-surface); color:var(--da-ink); }
+.da-cell-detail-dialog::backdrop { background:rgb(24 30 33 / .35); }
+.da-cell-detail-heading { display:flex; gap:12px; align-items:start; justify-content:space-between; margin-bottom:12px; }
+.da-cell-detail-heading h2 { margin:0; overflow-wrap:anywhere; }
+.da-cell-detail-heading button { padding:5px 10px; }
+.da-cell-detail-status { margin:0; color:var(--da-muted); }
+.da-cell-detail-status:not(:empty) { margin-bottom:10px; }
+.da-cell-detail-dialog .da-table-scroll { max-height:60dvh; }
+.da-cell-detail-table { width:max-content; min-width:100%; border-collapse:separate; border-spacing:0; font-size:var(--da-table-font); font-variant-numeric:tabular-nums; color:var(--da-table-ink); }
+.da-cell-detail-table caption { padding:8px 10px; text-align:left; font-weight:600; }
+.da-cell-detail-table th,.da-cell-detail-table td { padding:7px 10px; border-bottom:1px solid var(--da-table-line); text-align:left; }
+.da-cell-detail-table th { position:sticky; top:0; background:var(--da-table-head); }
+.da-cell-detail-table .da-detail-number { text-align:right; white-space:nowrap; }
 .da-development-table .da-factor-button { width:100%; padding:0; font:inherit; color:inherit; background:transparent; border:0; cursor:pointer; text-align:right; }
 .da-development-table .da-factor-button[aria-pressed="true"] { text-decoration:line-through; background:#e6e6e6; }
 .da-development-table .da-factor-button:hover { background:#eee; }

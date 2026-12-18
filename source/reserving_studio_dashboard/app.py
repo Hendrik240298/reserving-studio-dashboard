@@ -14,12 +14,14 @@ from .aio import register_view_callbacks
 from .link_ratio import register_link_ratio_callbacks
 from .model import (
     LinkRatioTriangle,
+    TableSurface,
     validate_assumptions,
     validate_context,
     validate_dashboard,
     walk_blocks,
 )
 from .rendering import render_block
+from .triangle_details import register_triangle_details
 
 logger = logging.getLogger(__name__)
 
@@ -77,6 +79,13 @@ def create_app(dashboard, *, calculation=None, page_panels=None):
         load_envelope(data)["context"]
     )
     app._da_revision_loader = lambda data: load_envelope(data)["revision"]
+    static_triangles = {
+        block.table.id: block
+        for page in dashboard.pages
+        for block in walk_blocks(page.blocks)
+        if isinstance(block, TableSurface) and block.cell_details
+    }
+    bind_triangle = register_triangle_details(app, static_triangles, views, signer)
 
     def layout():
         store = {
@@ -151,7 +160,7 @@ def create_app(dashboard, *, calculation=None, page_panels=None):
                         ],
                         className="da-page-header",
                     ),
-                    *[render_block(block) for block in page.blocks],
+                    *[render_block(block, bind_triangle=bind_triangle) for block in page.blocks],
                     *([panels[page.id]] if page.id in panels else []),
                 ],
                 id={"component": "Navigation", "part": "page", "key": page.id},
@@ -305,7 +314,7 @@ def create_app(dashboard, *, calculation=None, page_panels=None):
             "false" if collapsed else "true",
         )
 
-    register_view_callbacks(app, views.values())
+    register_view_callbacks(app, views.values(), bind_triangle=bind_triangle)
     for page in dashboard.pages:
         for block in walk_blocks(page.blocks):
             if isinstance(block, LinkRatioTriangle):

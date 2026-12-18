@@ -70,6 +70,8 @@ def _validate_fit(block, fit):
 def validate_editor(block, path, seen):
     if not isinstance(block.surface, TableSurface) or not block.surface.triangular or not callable(block.fit):
         raise ValueError(f"{path}: LinkRatioTriangle needs a triangle surface and a fit function")
+    if block.surface.cell_details:
+        raise ValueError(f"{path}: cell_details is only supported on read-only triangles")
     validate_evidence(block.surface, path, seen)
     cohort, *ages = block.surface.table.columns
     if not ages or any(col.value_format != "number" for col in ages):
