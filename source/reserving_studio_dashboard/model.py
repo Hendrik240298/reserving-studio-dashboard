@@ -75,6 +75,8 @@ class LinkRatioControls:
     choices: Sequence[Choice]
     tail_ages: Sequence[str]
     apriori: Mapping[str, float]
+    initial_tail_fit_ages: Sequence[str] = dataclass_field(default=(), kw_only=True)
+    initial_attachment_age: str | None = dataclass_field(default=None, kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -92,6 +94,11 @@ class LinkRatioTriangle:
     @property
     def id(self) -> str:
         return self.surface.table.id
+
+    @property
+    def state_id(self) -> str:
+        """Public store ID for a product-owned session or finalization callback."""
+        return f"da-link-ratio-{self.id}--state"
 
     def results_block(self) -> _LinkRatioResults:
         """Place the fitted records grid on this or another page."""

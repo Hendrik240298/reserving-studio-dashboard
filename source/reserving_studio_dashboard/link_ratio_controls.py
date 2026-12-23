@@ -52,7 +52,9 @@ def initial_draft(block):
     return {
         "revision": 0, "drops": list(block.initial_drops),
         "choices": {c.key: c.default for c in block.controls.choices},
-        "tail_fit_ages": [], "attachment_age": None, "apriori": dict(block.controls.apriori),
+        "tail_fit_ages": list(block.controls.initial_tail_fit_ages),
+        "attachment_age": block.controls.initial_attachment_age,
+        "apriori": dict(block.controls.apriori),
     }
 
 
@@ -88,6 +90,9 @@ def validate_controls(block):
         raise ValueError("Tail ages must be distinct development column keys")
     if not controls.apriori:
         raise ValueError("At least one a priori row is required")
+    initial_ages = controls.initial_tail_fit_ages
+    if not isinstance(initial_ages, (tuple, list)) or any(type(age) is not str for age in initial_ages):
+        raise ValueError("Initial tail fit ages must be a sequence of age keys")
     parse_draft(block, initial_draft(block), tuple(block.initial_drops))
     validate_result_modes(block, block.initial)
 
@@ -124,9 +129,20 @@ def control_bar(block):
     ], className="da-controls da-fit-controls")
 
 
+def initial_state(block):
+    draft = initial_draft(block)
+    return {
+        "revision": 0, "draft": draft, "selection": {},
+        "applied": {"revision": 0, "draft": draft, "evidence": result_packet(block.initial)},
+    }
+
+
 def client_config(block):
+    initial = initial_draft(block)
     return json.dumps({
-        "prefix": id_for(block, ""), "initial": initial_draft(block),
+        "prefix": id_for(block, ""), "initial": initial,
+        "state_id": id_for(block, "state"),
+        "applied": {"revision": 0, "draft": initial, "evidence": result_packet(block.initial)},
         "status_ids": fit_status_ids(block),
         "choices": [c.key for c in block.controls.choices],
         "allowed": sorted(map(tuple, block.editable_cells), key=lambda cell: (cell[0], int(cell[1]))),
@@ -237,7 +253,7 @@ def register_control_callbacks(app, block, grid_id):
         Input(element("apriori-grid"), "cellValueChanged"), prevent_initial_call=True,
     )
     app.clientside_callback(
-        "function(events, selection) { return window.daLinkRatio.methods(events, selection); }",
+        f"function(events, selection) {{ return window.daLinkRatio.methods({root}, events, selection); }}",
         Output(element("presentation"), "data"), Input(grid_id, "cellValueChanged"),
         # The same property is State, not Input, so an edit cannot trigger itself.
         State(element("presentation"), "data"), prevent_initial_call=True,

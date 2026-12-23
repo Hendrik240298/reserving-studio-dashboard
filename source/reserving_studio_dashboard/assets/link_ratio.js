@@ -7,13 +7,24 @@
     function state(root) {
         if (!states.has(root)) {
             const config = JSON.parse(root.dataset.linkRatio);
-            states.set(root, {config, draft: config.initial, scheduled: false});
+            states.set(root, {
+                config, draft: config.initial, scheduled: false,
+                applied: config.applied, selection: {},
+            });
         }
         return states.get(root);
+    }
+    function publish(root, editor) {
+        const {draft, config, applied, selection} = editor;
+        dash().set_props(config.state_id, {data: {
+            revision: draft.revision, draft: structuredClone(draft),
+            selection: structuredClone(selection), applied: structuredClone(applied),
+        }});
     }
     function submit(root, editor) {
         const {draft, config} = editor;
         draft.revision += 1;
+        publish(root, editor);
         const pending = {children: 'Fitting — previous fit shown.'};
         const [editorStatus, ...linkedStatuses] = config.status_ids;
         dash().set_props(editorStatus, {children: ''});
@@ -82,6 +93,18 @@
             const root = document.getElementById(rootId);
             return root ? state(root).draft.revision : null;
         },
+        applied(rootId, result) {
+            const root = document.getElementById(rootId);
+            if (!root || !result || result.error || result.revision !== state(root).draft.revision) return false;
+            if (!result.results) return false;
+            const current = state(root);
+            current.applied = {
+                revision: result.revision, draft: structuredClone(current.draft),
+                evidence: structuredClone(result.results),
+            };
+            publish(root, current);
+            return true;
+        },
         controls(rootId, values) {
             const root = document.getElementById(rootId);
             if (!root) return dash().no_update;
@@ -111,7 +134,7 @@
             }
             return dash().no_update;
         },
-        methods(events, selection) {
+        methods(rootId, events, selection) {
             const next = {...selection};
             for (const edit of eventsOf(events)) {
                 const value = editedValue(edit);
@@ -119,7 +142,14 @@
                     next[String(edit.rowId ?? edit.data?.uwy)] = value;
                 }
             }
-            return equal(next, selection) ? dash().no_update : next;
+            if (equal(next, selection)) return dash().no_update;
+            const root = document.getElementById(rootId);
+            if (root) {
+                const current = state(root);
+                current.selection = next;
+                publish(root, current);
+            }
+            return next;
         },
         results(snapshot, selection, mode, current, modes) {
             const cols = modes[mode];

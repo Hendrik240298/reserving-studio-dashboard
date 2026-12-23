@@ -59,7 +59,7 @@ Use numeric `"number"` age columns. `editable_cells` contains `(UWY, age-key)` s
 
 ## Add tail controls and linked CL/BF selections
 
-Pass `controls=LinkRatioControls(choices, tail_ages, apriori)` and mount one `editor.apriori_block()` on a page. Use increasing age keys. `tail_ages` names distinct observed triangle column keys. `apriori` maps each UWY to a finite nonnegative loss-ratio fraction such as `0.65`. The grid displays percent units: enter `65` in the grid for a fraction of `0.65` in Python. The fit now receives a `LinkRatioDraft` with `drops`, `choices`, `tail_fit_ages`, `attachment_age` and `apriori`. Initial tail-fit ages are empty and the attachment age is `None`. The consumer defines what those settings mean for the tail fit.
+Pass `controls=LinkRatioControls(choices, tail_ages, apriori)` and mount one `editor.apriori_block()` on a page. Use increasing age keys. `tail_ages` names distinct observed triangle column keys. `apriori` maps each UWY to a finite nonnegative loss-ratio fraction such as `0.65`. The grid displays percent units: enter `65` in the grid for a fraction of `0.65` in Python. The fit now receives a `LinkRatioDraft` with `drops`, `choices`, `tail_fit_ages`, `attachment_age` and `apriori`. Set `initial_tail_fit_ages=` and `initial_attachment_age=` on `LinkRatioControls` to restore saved tail fit and attachment selections independently; both default to an empty selection. The consumer defines what those settings mean for the tail fit.
 
 The optional controlled workflow uses `LDF` and `Tail` factor rows for the tail-fit age and attachment controls. Whole-row exclusion applies to that row's editable cells; list every observed cell that the analyst is allowed to exclude. If you append `projected_columns`, their age keys must follow the observed ages in order, and all fitted rows must include those positions.
 
@@ -77,5 +77,7 @@ method_values = {
 ```
 
 To move the chart to another page, set `separate_emergence=True` and mount one `editor.emergence_block()`. Opening it does not fit again. Results are applied only for the latest matching edit; this is not a promise that an older server computation was cancelled. Drafts and results are in tab memory and reset on reload. If your workflow needs session restore or regulatory audit history, implement it outside this block.
+
+For a product-owned finalization or persistence callback, read `editor.state_id` as a Dash `Input`/`State`. Its `revision` and `draft` advance as soon as an edit is made, while `applied` retains the last mounted fit's `revision`, `draft` and result `evidence`. Disable finalization whenever `state.revision != state.applied.revision` or the drafts differ, and check the same condition again in the server callback; a failed or superseded fit never advances `applied`. `selection` contains the current per-UWY method overrides and changes without refitting. The toolkit does not save session files or call a model itself.
 
 See the [link-ratio API](api.md#link-ratio-workflows) for the exact types and defaults.

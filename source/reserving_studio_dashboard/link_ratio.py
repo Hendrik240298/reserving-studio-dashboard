@@ -153,7 +153,11 @@ def render_editor(block):
             return workflow.edit_button("row", f"Exclude UWY {year}", year, year=year, pressed=pressed)
 
         attrs = {"id": _id(block, "editor"), "data-link-ratio": workflow.client_config(block)}
-        extra = [dcc.Store(id=_id(block, "control-signal")), *workflow.presentation_stores(block), workflow.control_bar(block)]
+        extra = [
+            dcc.Store(id=_id(block, "state"), data=workflow.initial_state(block)),
+            dcc.Store(id=_id(block, "control-signal")), *workflow.presentation_stores(block),
+            workflow.control_bar(block),
+        ]
         table = _triangle(
             surface, show_caption=False, cell_content=cell_content, row_header=row_header,
             header=html.Thead(workflow.head_row(block, block.initial), id=_id(block, "head")),
@@ -274,6 +278,7 @@ def _register_workflow_apply(app, block, response_id, plot_id, status_ids):
             if (!result || result.revision !== window.daLinkRatio.revision({root})) return Array({5 + len(status_ids)}).fill(n);
             const statuses = Array({len(status_ids)}).fill(result.error || '');
             if (result.error) return [n, n, n, n, n, ...statuses];
+            window.daLinkRatio.applied({root}, result);
             return [result.factors, result.head, result.tail, result.figure, result.results, ...statuses];
         }}""",
         Output(_id(block, "factors"), "children"), Output(_id(block, "head"), "children"),

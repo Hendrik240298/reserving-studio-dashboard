@@ -6,7 +6,7 @@ The dashboard definition should read like the finished page: put these blocks si
 
 ![The synthetic reference app, with its page navigation, incurred tracker and underwriting-year navigator](images/dashboard-workspace.png)
 
-These pages describe the `0.4.0` API. They assume basic Python and familiarity with the data you want to show. You do not need to write Dash callbacks to use the standard blocks.
+These pages describe the `0.5.0` API. They assume basic Python and familiarity with the data you want to show. You do not need to write Dash callbacks to use the standard blocks.
 
 | If you want to… | Start here |
 | --- | --- |
