@@ -142,6 +142,7 @@ Most layouts can use these same building blocks. Only reach for a native Dash `p
 ## Add charts, metrics and notes
 
 - Wrap a prepared Plotly figure in `PlotlyFigure`. Use `style_policy="dashboard"` (the default) for shared presentation defaults or `"preserve"` to keep authored styling. The toolkit still manages responsive dimensions. The renderer works on a copy of the input figure.
+- When a page's only analytical block is one figure or table — including a `View` that returns one card, the linked `Emergence` page of `LinkRatioTriangle(..., separate_emergence=True)`, or a table on a page without other evidence — the toolkit uses the available viewport height below the page heading and controls. A figure keeps a minimum height of 460 px (500 px at narrow widths), and a table keeps its natural height when shorter than the available space. A longer table sizes to the available height and scrolls internally with its sticky header. Tracker pages, figures paired with metrics or notes, and other mixed or stacked pages keep compact chart sizing. This changes only the rendered frame, not the figure data, authored labels or controls.
 - Use `MetricGrid` and `Metric` for totals and ratios. Put units or the denominator in the label or detail. Use `TextBlock` for plain paragraphs and `KeyValueList` for labelled details such as valuation date and currency.
 - Group related cards in `Grid(blocks, column_percentages=(50, 50))`. The weights must be positive, match the number of blocks and sum to 100. On narrow screens the blocks stack in reading order.
 

@@ -11,10 +11,15 @@ from dash.exceptions import PreventUpdate
 from itsdangerous import BadSignature, URLSafeSerializer
 
 from .aio import register_view_callbacks
+from .blocks import DataTable, PlotlyFigure
 from .link_ratio import register_link_ratio_callbacks
 from .model import (
     LinkRatioTriangle,
     TableSurface,
+    View,
+    _LinkRatioApriori,
+    _LinkRatioEmergence,
+    _LinkRatioResults,
     validate_assumptions,
     validate_context,
     validate_dashboard,
@@ -24,6 +29,16 @@ from .rendering import render_block
 from .triangle_details import register_triangle_details
 
 logger = logging.getLogger(__name__)
+
+
+def _can_fill(blocks):
+    if len(blocks) != 1:
+        return False
+    block = blocks[0]
+    if isinstance(block, LinkRatioTriangle):
+        return block.separate_emergence
+    return isinstance(block, (PlotlyFigure, DataTable, TableSurface, View,
+                              _LinkRatioEmergence, _LinkRatioResults, _LinkRatioApriori))
 
 
 def create_app(dashboard, *, calculation=None, page_panels=None):
@@ -166,6 +181,7 @@ def create_app(dashboard, *, calculation=None, page_panels=None):
                 id={"component": "Navigation", "part": "page", "key": page.id},
                 className="da-page",
                 hidden=i > 0,
+                **({"data-primary-evidence": "true"} if _can_fill(page.blocks) else {}),
             )
             for i, page in enumerate(dashboard.pages)
         ]
@@ -267,6 +283,7 @@ def create_app(dashboard, *, calculation=None, page_panels=None):
     app.clientside_callback(
         """function(pages, shell) {
             requestAnimationFrame(function() {
+                window.daViewportEvidence?.();
                 window.dispatchEvent(new Event('resize'));
             });
             return window.dash_clientside.no_update;
