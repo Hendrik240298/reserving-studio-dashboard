@@ -2,7 +2,7 @@
 
 If you are building a dashboard in a separate project, start here. You can choose components and wire a first app without reading toolkit internals.
 
-1. Check the consumer's installed version with `python -m pip show reserving-studio-dashboard`. This guide describes `0.5.0`. Pin the intended release artifact in the consumer; pointing at this repository for documentation does not install or upgrade the package.
+1. Check the consumer's installed version with `python -m pip show reserving-studio-dashboard`. This guide describes `0.6.0`. Pin the intended release artifact in the consumer; pointing at this repository for documentation does not install or upgrade the package.
 2. Import public objects from `reserving_studio_dashboard`, as listed in the [Python API reference](api.md). Compose `Dashboard` → `Page` → blocks, then pass the dashboard definition to `create_app()`. Follow the [quickstart](quickstart.md) for a complete app.
 3. Choose the simplest block that does the job. Keep data preparation and model functions in the consumer project. Test the returned evidence in Python, then check one representative interaction in the browser with synthetic data.
 
