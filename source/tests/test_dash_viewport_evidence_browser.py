@@ -8,7 +8,6 @@ import reserving_studio_dashboard as rsd
 from reserving_studio_dashboard.examples.reference import create_demo_app
 from test_dash_browser import browser, navigate
 
-
 GEOMETRY = """({surface, fit, rows}) => {
     const main = document.querySelector('.da-main');
     const active = main.querySelector('.da-page:not([hidden])');
