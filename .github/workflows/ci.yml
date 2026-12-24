@@ -61,6 +61,8 @@ jobs:
           for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
               if line.startswith(("FAILED ", "ERROR ")):
                   print("::error title=CI test failure::" + line[:900])
+              elif line.startswith("E   ") and ("assert" in line or "Error" in line):
+                  print("::error title=Assertion detail::" + line[:900])
           PY
           fi
           exit "$status"
