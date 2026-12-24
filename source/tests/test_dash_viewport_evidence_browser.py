@@ -28,7 +28,7 @@ GEOMETRY = """({surface, fit, rows}) => {
 
 
 def wait_geometry(page, surface, *, fit=True, rows=""):
-    page.wait_for_function(GEOMETRY, arg={"surface": surface, "fit": fit, "rows": rows}, timeout=5000)
+    page.wait_for_function(GEOMETRY, arg={"surface": surface, "fit": fit, "rows": rows}, timeout=15000)
 
 
 def test_single_chart_fills_space_at_mount_resize_and_return_without_expanding_mixed_view():

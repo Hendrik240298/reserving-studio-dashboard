@@ -50,7 +50,20 @@ jobs:
           cd "$workspace"
           python="$RUNNER_TEMP/dashboard-check/bin/python"
           "$python" -c 'from pathlib import Path; import sysconfig; import reserving_studio_dashboard as rsd; assert Path(rsd.__file__).resolve().is_relative_to(Path(sysconfig.get_path("purelib")).resolve()), rsd.__file__'
-          "$python" -m pytest -q
+          set +e
+          "$python" -m pytest -q > "$RUNNER_TEMP/pytest.log" 2>&1
+          status=$?
+          if [ "$status" -ne 0 ]; then
+            tail -n 120 "$RUNNER_TEMP/pytest.log"
+            python - "$RUNNER_TEMP/pytest.log" <<'PY'
+          from pathlib import Path
+          import sys
+          for line in Path(sys.argv[1]).read_text(errors="replace").splitlines():
+              if line.startswith(("FAILED ", "ERROR ")):
+                  print("::error title=CI test failure::" + line[:900])
+          PY
+          fi
+          exit "$status"
       - name: Save verified release artifacts
         uses: actions/upload-artifact@v7
         with:
