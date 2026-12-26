@@ -31,6 +31,32 @@ def wait_geometry(page, surface, *, fit=True, rows=""):
     page.wait_for_function(GEOMETRY, arg={"surface": surface, "fit": fit, "rows": rows}, timeout=15000)
 
 
+def test_phone_navigation_does_not_stretch_when_switching_to_short_evidence():
+    with browser(tables_app(), (393, 1050)) as (page, *_):
+        sidebar = page.locator(".da-sidebar")
+        main = page.locator(".da-main")
+        nav = page.get_by_role("navigation", name="Dashboard pages")
+
+        navigate(page, "Short grid")
+        short_top = main.bounding_box()["y"]
+        assert sidebar.bounding_box()["height"] - nav.bounding_box()["y"] - nav.bounding_box()["height"] <= 16
+        navigate(page, "Long triangle")
+        wait_geometry(page, ".da-table-scroll", rows="triangle")
+        assert main.bounding_box()["y"] == pytest.approx(short_top, abs=1)
+
+        toggle = page.get_by_role("button", name="Collapse navigation")
+        toggle.click()
+        expect(nav).to_be_hidden()
+        assert main.bounding_box()["y"] < short_top
+        page.get_by_role("button", name="Open navigation").click()
+        expect(nav).to_be_visible()
+        assert main.bounding_box()["y"] == pytest.approx(short_top, abs=1)
+
+        page.set_viewport_size({"width": 1440, "height": 900})
+        assert main.bounding_box()["y"] == sidebar.bounding_box()["y"] == 0
+        assert main.bounding_box()["x"] == pytest.approx(sidebar.bounding_box()["width"], abs=1)
+
+
 def test_single_chart_fills_space_at_mount_resize_and_return_without_expanding_mixed_view():
     with browser(create_demo_app()) as (page, *_):
         active = navigate(page, "Emergence Patterns")

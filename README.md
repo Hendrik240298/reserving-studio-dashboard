@@ -20,10 +20,10 @@ See [how to compose pages with rows and columns](docs/build-a-review-page.md#com
 
 Use Python 3.12 or newer in an activated environment of your choice. Use that same `python` for installation and for running the examples.
 
-**From [GitHub Releases](https://github.com/Hendrik240298/reserving-studio-dashboard/releases):** download the wheel from the release you want, then install the downloaded file. For `v0.4.0`, run this from the directory containing the wheel:
+**From [GitHub Releases](https://github.com/Hendrik240298/reserving-studio-dashboard/releases):** download the wheel from the release you want, then install the downloaded file. For `v0.6.1`, run this from the directory containing the wheel:
 
 ```sh
-python -m pip install ./reserving_studio_dashboard-0.4.0-py3-none-any.whl
+python -m pip install ./reserving_studio_dashboard-0.6.1-py3-none-any.whl
 ```
 
 **From source:** run this from the repository root:

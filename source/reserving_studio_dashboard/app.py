@@ -149,7 +149,7 @@ def create_app(dashboard, *, calculation=None, page_panels=None):
                 ),
                 html.Div(nav, id="da-sidebar-nav", className="da-sidebar-nav"),
                 html.Footer(
-                    dashboard.description or dashboard.brand,
+                    dashboard.description,
                     className="da-sidebar-footer",
                 ),
             ],

@@ -17,6 +17,8 @@
 
 ## Reference app refinements
 
+- [x] Keep narrow navigation content-height across short and tall pages; verify the heading stays anchored while switching pages and that desktop navigation remains beside the workspace.
+- [ ] Check the linked Emergence graph's width when a hidden chart is activated after a viewport resize; verify the chart matches its frame without adding a page scrollbar.
 - [ ] Review the dashboard visually on the target machine. Check density, comparative tracker space and shorter desktop layouts before adjusting typography or navigation.
 - [ ] Add an actual-versus-expected regression for a zero expected total; the ratio must not imply a defined denominator.
 - [ ] Revisit standalone snapshots separately from live Python calculations. Specify persistence, jobs and deployment only against a concrete application.
